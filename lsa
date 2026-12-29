@@ -1,8 +1,7 @@
-
--- Rewrited with Qwen 4.0 & 3.8, A LH Team Project
-
-
+-- Rewrited with Qwen 4.0 & 3.8, A LH Team Project (Removed all Bannable functions, Added Admin check, Removed useless features, Optimzations added, Bugs Fixed, Support To Xeno and low sUNC executors to the Ragebot)
+-- Build of drain.solutions
 local drainBootLines = {}
+
 local drainLogMask = {
     "hookmetamethod", "hookfunction", "getnamecallmethod", "setnamecallmethod",
     "newcclosure", "getrawmetatable", "setrawmetatable", "checkcaller",
@@ -92,7 +91,6 @@ end
 
 drainBootLog("start")
 
--- ===== Trashware loading screen =====
 do
     local loaderOk, loaderErr = pcall(function()
         local loaderTweenService = game:GetService("TweenService")
@@ -144,7 +142,7 @@ do
         loaderSubtitle.Position = UDim2.new(0.5, -210, 0.5, -28)
         loaderSubtitle.Size = UDim2.new(0, 420, 0, 18)
         loaderSubtitle.Font = Enum.Font.Gotham
-        loaderSubtitle.Text = "custom build"
+        loaderSubtitle.Text = "A build of LH Team"
         loaderSubtitle.TextColor3 = loaderAccent
         loaderSubtitle.TextSize = 13
         loaderSubtitle.ZIndex = 2
@@ -294,7 +292,6 @@ do
     end
 end
 
-
 if not game:IsLoaded() then
     drainBootLog("waiting for game.Loaded")
     local deadline = os.clock() + 20
@@ -302,7 +299,6 @@ if not game:IsLoaded() then
 end
 
 drainBootLog("game loaded")
-
 
 do
     getgenv().drain_guard = { Done = false, Patched = 0, Hits = { count = 0 } }
@@ -499,9 +495,6 @@ local options2 = {};
 getgenv().Toggles = toggles;
 getgenv().Options = options2;
 
---------------------------------------------------------------------
--- paleta glass
---------------------------------------------------------------------
 local function darken(color, amount)
     local h, s, v = Color3.toHSV(color)
     return Color3.fromHSV(h, s, math.clamp(v * (1 - (amount or 0.22)), 0.02, 1))
@@ -584,7 +577,6 @@ library2.AccentColorDark = darken(library2.AccentColor, 0.3)
 library2.WindowTitleGradientEnd = library2.AccentColor
 library2.WindowTitleDomainColor = library2.AccentColor
 
--- English only: everything is shown exactly as written.
 function library2:Translate(text2)
     return text2;
 end;
@@ -597,9 +589,6 @@ function library2:TranslateFormat(template2, ...)
     return tostring(template2);
 end;
 
---------------------------------------------------------------------
--- helpers
---------------------------------------------------------------------
 function library2:GetViewportSize()
     local camera = workspace.CurrentCamera;
     if camera then
@@ -651,9 +640,6 @@ function library2:AttemptSave()
     end;
 end;
 
---------------------------------------------------------------------
--- instancias + registro de colores (para temas)
---------------------------------------------------------------------
 function library2:Create(class, properties2)
     local inst = Instance.new(class);
     local parent = properties2.Parent;
@@ -758,9 +744,6 @@ function library2:Unload()
     pcall(function() screenGui2:Destroy() end);
 end;
 
---------------------------------------------------------------------
--- input helpers (mouse + touch)
---------------------------------------------------------------------
 function library2:IsPrimaryInput(input2)
     if not input2 then return false end;
     return input2.UserInputType == Enum.UserInputType.MouseButton1
@@ -816,7 +799,6 @@ function library2:BindClick(instance2, callback2)
     return conn;
 end;
 
--- drag pointer: onMove(vector2) every change, onEnd() cuando suelta
 function library2:TrackPointer(startInput, onMove, onEnd)
     local startPos = library2:GetRawPointerPosition(startInput);
     local finished = false;
@@ -850,9 +832,6 @@ function library2:TrackPointer(startInput, onMove, onEnd)
     return stop;
 end;
 
---------------------------------------------------------------------
--- tooltips
---------------------------------------------------------------------
 local tooltipLabel
 local tooltipConn
 
@@ -898,9 +877,6 @@ function library2:AddToolTip(infoStr, hoverInstance)
     end);
 end;
 
---------------------------------------------------------------------
--- open frames (dropdown / colorpicker popups)
---------------------------------------------------------------------
 function library2:MouseIsOverOpenedFrame(input2)
     local pos = library2:GetRawPointerPosition(input2);
     for _, frame2 in next, library2.OpenedFrames do
@@ -954,7 +930,6 @@ function library2:ClampPopupPosition(frame2, x2, y2, padding2)
     return nx, ny;
 end;
 
--- estilos de panel registrados para el fondo personalizado
 function library2:RegisterCustomBackgroundPanel(object2)
     if object2 then
         library2.CustomBackgroundPanels[object2] = true;
@@ -1006,7 +981,6 @@ function library2:SetCustomBackgroundScaleType(value2)
     library2:RefreshCustomBackground();
 end;
 
--- mobile bind stubs (kept so external calls never error)
 function library2:ClampMobileBindButton() end;
 function library2:RefreshMobileBindButtonBounds() end;
 function library2:GetMobileBindResolution() return Vector2.new(1280, 720) end;
@@ -1026,9 +1000,6 @@ function library2:RefreshKeybindFrame() end;
 function library2:SetTabSpacing(value2) library2.TabSpacing = tonumber(value2) or 6 end;
 function library2:SetTabAlignment(value2) library2.TabAlignment = value2 or 'Left' end;
 
---------------------------------------------------------------------
--- ventana (glass + sidebar)
---------------------------------------------------------------------
 local TAB_ICONS = {
     Ragebot = 'rbxassetid://97247868747029';
     Rage = 'rbxassetid://97247868747029';
@@ -1045,7 +1016,6 @@ local TAB_ICONS = {
     Config = 'rbxassetid://7059346373';
 };
 
-
 local function iconForTab(name2, index2)
     local key = tostring(name2 or '');
     if TAB_ICONS[key] then return TAB_ICONS[key] end;
@@ -1054,7 +1024,6 @@ local function iconForTab(name2, index2)
     end;
     return 'rbxassetid://6523858394';
 end;
-
 
 local mainWindow;
 local attachTabMethods;
@@ -1135,13 +1104,14 @@ function library2:CreateWindow(config)
         Name = 'TrashwareRoot';
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
+        AnchorPoint = Vector2.new(0.5, 0.5);
         Size = UDim2.fromOffset(width, height);
-        Position = UDim2.new(0.5, -width / 2, 0.5, -height / 2);
+        Position = UDim2.new(0.5, 0, 0.5, 0);
         Parent = screenGui2;
         ZIndex = 10;
     });
+    local windowScale = library2:Create('UIScale', { Scale = 1, Parent = outer });
 
-    -- soft shadow (imagen slice, como LegitHub)
     local shadow = library2:Create('ImageLabel', {
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
@@ -1156,7 +1126,6 @@ function library2:CreateWindow(config)
         Parent = outer;
     });
 
-    -- glass body
     local frame = library2:Create('Frame', {
         Name = 'TrashwareFrame';
         BackgroundColor3 = library2.BackgroundColor;
@@ -1170,7 +1139,6 @@ function library2:CreateWindow(config)
     library2:AddToRegistry(frame, { BackgroundColor3 = 'BackgroundColor' });
     library2:Create('UICorner', { CornerRadius = UDim.new(0, 12), Parent = frame });
 
-    -- custom background image (behind everything inside the window)
     local customBg = library2:Create('ImageLabel', {
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
@@ -1185,7 +1153,6 @@ function library2:CreateWindow(config)
     library2:Create('UICorner', { CornerRadius = UDim.new(0, 12), Parent = customBg });
     library2.CustomBackgroundImage = customBg;
 
-    -- title bar (estilo LegitHub: header de 50px)
     local titlebar = library2:Create('Frame', {
         Name = 'TitleBar';
         BackgroundTransparency = 1;
@@ -1210,25 +1177,6 @@ function library2:CreateWindow(config)
         ZIndex = 13;
         Parent = titlebar;
     });
-
-    local glowOffsets = { Vector2.new(0, -1), Vector2.new(0, 1), Vector2.new(-1, 0), Vector2.new(1, 0) };
-    for i = 1, #glowOffsets do
-        local glow = library2:Create('TextLabel', {
-            BackgroundTransparency = 1;
-            Font = library2.FontBold;
-            Text = titleA;
-            TextColor3 = Color3.new(1, 1, 1);
-            TextSize = 20;
-            TextTransparency = 0.6;
-            TextXAlignment = Enum.TextXAlignment.Left;
-            Position = UDim2.fromOffset(glowOffsets[i].X, glowOffsets[i].Y);
-            Size = UDim2.fromOffset(96, 50);
-            ZIndex = 13;
-            Parent = titleContainer;
-        });
-        table.insert(library2.WindowTitleGlowLabels, glow);
-        table.insert(library2.WindowTitleLabelsA, glow);
-    end;
 
     local titleLabel = library2:Create('TextLabel', {
         BackgroundTransparency = 1;
@@ -1264,7 +1212,6 @@ function library2:CreateWindow(config)
     library2:AddToRegistry(titleLabel2, { TextColor3 = 'AccentColor' });
     table.insert(library2.WindowTitleLabelsB, titleLabel2);
 
-    -- boton de cerrar
     local closeButton = library2:Create('TextButton', {
         BackgroundColor3 = library2.OutlineColor;
         BackgroundTransparency = 0.1;
@@ -1291,8 +1238,6 @@ function library2:CreateWindow(config)
         window:SetVisible(false);
     end);
 
-
-    -- drag
     local dragging = false;
     local dragStart;
     local dragStartOffset;
@@ -1314,7 +1259,6 @@ function library2:CreateWindow(config)
         end);
     end);
 
-    -- sidebar (estilo LegitHub: 170px, colapsable a 62px)
     local RAIL_X, RAIL_Y = 12, 62;
     local RAIL_EXPANDED, RAIL_COLLAPSED = 170, 62;
     local CONTENT_GAP, CONTENT_RIGHT = 10, 20;
@@ -1357,7 +1301,6 @@ function library2:CreateWindow(config)
         Parent = tabList;
     });
 
-    -- content area
     local contentX = RAIL_X + railW + CONTENT_GAP;
     local content = library2:Create('Frame', {
         Name = 'Content';
@@ -1376,9 +1319,6 @@ function library2:CreateWindow(config)
     window.NavButtons = {};
     window.SidebarMinimized = false;
 
-    ------------------------------------------------------------------
-    -- layout de la barra lateral (colapsar / expandir)
-    ------------------------------------------------------------------
     function window:LayoutSidebar(minimized, animate)
         window.SidebarMinimized = minimized == true;
         local newRailW = window.SidebarMinimized and RAIL_COLLAPSED or RAIL_EXPANDED;
@@ -1422,12 +1362,25 @@ function library2:CreateWindow(config)
         window:LayoutSidebar(not window.SidebarMinimized, true);
     end;
 
-    ------------------------------------------------------------------
-    -- show / hide
-    ------------------------------------------------------------------
+    local showToken = 0;
     function window:SetVisible(state2)
-        window.Visible = state2 == true;
-        outer.Visible = window.Visible;
+        state2 = state2 == true;
+        showToken = showToken + 1;
+        local token = showToken;
+        window.Visible = state2;
+        if state2 then
+            outer.Visible = true;
+            windowScale.Scale = 0.94;
+            tweenTo(windowScale, 0.18, { Scale = 1 });
+        else
+            tweenTo(windowScale, 0.14, { Scale = 0.94 });
+            task.delay(0.14, function()
+                if showToken == token and not window.Visible then
+                    outer.Visible = false;
+                    windowScale.Scale = 1;
+                end;
+            end);
+        end;
     end;
 
     function window:Toggle()
@@ -1436,9 +1389,6 @@ function library2:CreateWindow(config)
 
     window:SetVisible(config.AutoShow ~= false);
 
-    ------------------------------------------------------------------
-    -- tabs
-    ------------------------------------------------------------------
     function window:SelectTab(tab)
         for _, tabFrame in next, window.TabFrames do
             tabFrame.Visible = false;
@@ -1451,6 +1401,10 @@ function library2:CreateWindow(config)
             window.CurrentTab = tab;
             if window.TabButtons[tab] then
                 window.TabButtons[tab]:SetActive(true);
+            end;
+            if tab.TabScale then
+                tab.TabScale.Scale = 0.975;
+                tweenTo(tab.TabScale, 0.18, { Scale = 1 });
             end;
         end;
     end;
@@ -1474,8 +1428,9 @@ function library2:CreateWindow(config)
         local pill = library2:Create('Frame', {
             BackgroundColor3 = library2.AccentColor;
             BorderSizePixel = 0;
+            AnchorPoint = Vector2.new(0, 0.5);
+            Position = UDim2.new(0, 1, 0.5, 0);
             Size = UDim2.fromOffset(3, 24);
-            Position = UDim2.fromOffset(1, 11);
             Visible = false;
             ZIndex = 17;
             Parent = button;
@@ -1531,6 +1486,8 @@ function library2:CreateWindow(config)
                 button.BackgroundColor3 = library2.OutlineColor;
                 button.BackgroundTransparency = 0.05;
                 pill.Visible = true;
+                pill.Size = UDim2.fromOffset(3, 8);
+                tweenTo(pill, 0.16, { Size = UDim2.fromOffset(3, 24) });
                 label.TextColor3 = library2.FontColor;
                 icon.ImageColor3 = darkIcon and Color3.fromRGB(12, 12, 12) or library2.FontColor;
                 chip.BackgroundColor3 = darkIcon and library2.AccentColor or Color3.fromRGB(150, 150, 150);
@@ -1573,6 +1530,7 @@ function library2:CreateWindow(config)
             ZIndex = 18;
             Parent = content;
         });
+        tab.TabScale = library2:Create('UIScale', { Scale = 1, Parent = tab.tabFrame });
 
         local columnsContainer = library2:Create('Frame', {
             BackgroundTransparency = 1;
@@ -1656,9 +1614,6 @@ function library2:CreateWindow(config)
     return window;
 end;
 
---------------------------------------------------------------------
--- popups (dropdowns / color pickers)
---------------------------------------------------------------------
 function library2:OpenPopup(popup)
     popup.Visible = true;
     if not table.find(library2.OpenedFrames, popup) then
@@ -1676,9 +1631,6 @@ function library2:ClosePopups(except)
     end;
 end;
 
---------------------------------------------------------------------
--- widgets
---------------------------------------------------------------------
 local createWidgets
 
 local function registerWidget(widgets, idx2, object2)
@@ -1743,9 +1695,6 @@ createWidgets = function(container, nextOrder)
         return area;
     end;
 
-    ------------------------------------------------------------------
-    -- Toggle
-    ------------------------------------------------------------------
     function widgets:AddToggle(idx2, info2)
         info2 = info2 or {};
         local toggle = {
@@ -1772,7 +1721,6 @@ createWidgets = function(container, nextOrder)
         local rightArea = makeRightArea(row, 24);
         toggle.RightArea = rightArea;
 
-        -- reserva espacio a la derecha para que el texto nunca quede tapado
         toggle.LabelReserved = 32;
         local function reserveLabel(extra)
             toggle.LabelReserved = toggle.LabelReserved + extra;
@@ -1780,7 +1728,6 @@ createWidgets = function(container, nextOrder)
         end;
         toggle.ReserveLabel = reserveLabel;
 
-        -- checkbox cuadrado que se activa
         local track = library2:Create('Frame', {
             BackgroundColor3 = library2.OutlineColor;
             BorderSizePixel = 0;
@@ -1814,11 +1761,19 @@ createWidgets = function(container, nextOrder)
 
         function toggle:Display()
             if toggle.Value then
-                track.BackgroundColor3 = library2.AccentColor;
                 knob.Visible = true;
+                knob.Size = UDim2.fromOffset(2, 2);
+                tweenTo(track, 0.12, { BackgroundColor3 = library2.AccentColor });
+                tweenTo(knob, 0.18, { Size = UDim2.fromOffset(10, 10) });
             else
-                track.BackgroundColor3 = library2.SecondaryColor;
-                knob.Visible = false;
+                tweenTo(track, 0.12, { BackgroundColor3 = library2.SecondaryColor });
+                knob.Size = UDim2.fromOffset(10, 10);
+                tweenTo(knob, 0.12, { Size = UDim2.fromOffset(2, 2) });
+                task.delay(0.12, function()
+                    if not toggle.Value then
+                        knob.Visible = false;
+                    end;
+                end);
             end;
         end;
 
@@ -1855,6 +1810,18 @@ createWidgets = function(container, nextOrder)
         end;
 
         function toggle:AddKeyPicker(idx3, info3)
+            info3 = info3 or {};
+            if info3.Below then
+                local picker = library2:BuildKeyPickerButton(row, idx3, info3, 70, toggle);
+                picker.Button.AnchorPoint = Vector2.new(0, 0);
+                picker.Button.Position = UDim2.fromOffset(0, 26);
+                picker.Button.Size = UDim2.new(1, -32, 0, 24);
+                row.Size = UDim2.new(1, 0, 0, 58);
+                label.Position = UDim2.fromOffset(0, 8);
+                label.Size = UDim2.new(1, -32, 0, 18);
+                table.insert(toggle.Addons, picker);
+                return picker;
+            end;
             local picker = library2:BuildKeyPickerButton(rightArea, idx3, info3, 70, toggle);
             reserveLabel(94);
             table.insert(toggle.Addons, picker);
@@ -1874,9 +1841,6 @@ createWidgets = function(container, nextOrder)
         return toggle;
     end;
 
-    ------------------------------------------------------------------
-    -- Slider
-    ------------------------------------------------------------------
     function widgets:AddSlider(idx2, info2)
         info2 = info2 or {};
         local slider = {
@@ -2031,9 +1995,6 @@ createWidgets = function(container, nextOrder)
         return slider;
     end;
 
-    ------------------------------------------------------------------
-    -- Dropdown
-    ------------------------------------------------------------------
     function widgets:AddDropdown(idx2, info2)
         info2 = info2 or {};
         local dropdown = {
@@ -2148,7 +2109,6 @@ createWidgets = function(container, nextOrder)
             end;
         end;
 
-
         local function refreshButtonStates()
             local active = {};
             if dropdown.Multi then
@@ -2255,7 +2215,6 @@ createWidgets = function(container, nextOrder)
             refreshButtonStates();
         end;
 
-        
         function dropdown:SetValues(newValues)
             dropdown.Values = newValues or {};
             if listFrame and listFrame.Visible then
@@ -2386,9 +2345,6 @@ createWidgets = function(container, nextOrder)
         return dropdown;
     end;
 
-    ------------------------------------------------------------------
-    -- Label
-    ------------------------------------------------------------------
     function widgets:AddLabel(text2, doesWrap)
         local labelObject = { Type = 'Label'; Text = tostring(text2 or '') };
 
@@ -2470,9 +2426,6 @@ createWidgets = function(container, nextOrder)
         return labelObject;
     end;
 
-    ------------------------------------------------------------------
-    -- Button
-    ------------------------------------------------------------------
     function widgets:AddButton(...)
         local args = { ... };
         local info2;
@@ -2489,8 +2442,9 @@ createWidgets = function(container, nextOrder)
             ZIndex = 22;
             Parent = row;
         });
-        library2:Create('UIListLayout', {
+        local containerLayout = library2:Create('UIListLayout', {
             FillDirection = Enum.FillDirection.Horizontal;
+            VerticalAlignment = Enum.VerticalAlignment.Center;
             SortOrder = Enum.SortOrder.LayoutOrder;
             Padding = UDim.new(0, 6);
             Parent = container;
@@ -2500,9 +2454,18 @@ createWidgets = function(container, nextOrder)
 
         local function layoutButtons()
             local count = #buttonObject.Buttons;
+            local vertical = count > 1;
+            containerLayout.FillDirection = vertical and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal;
             for i, btn in ipairs(buttonObject.Buttons) do
-                btn.Size = UDim2.new(1 / count, -6 * (count - 1) / count, 1, 0);
+                if vertical then
+                    btn.Size = UDim2.new(1, 0, 0, 28);
+                else
+                    btn.Size = UDim2.new(1, 0, 1, 0);
+                end;
                 btn.LayoutOrder = i;
+            end;
+            if vertical then
+                row.Size = UDim2.new(1, 0, 0, count * 28 + (count - 1) * 6 + 8);
             end;
         end;
 
@@ -2576,8 +2539,13 @@ createWidgets = function(container, nextOrder)
         local firstButton = addOne(info2.Text, info2.Func, info2.DoubleClick);
         buttonObject.Button = firstButton;
 
-        function buttonObject:AddButton(text2, func2)
-            addOne(text2 or (type(info2) == 'table' and info2.Text) or 'Button', func2, false);
+        function buttonObject:AddButton(...)
+            local args = { ... };
+            if type(args[1]) == 'table' then
+                addOne(args[1].Text or 'Button', args[1].Func, false);
+            else
+                addOne(args[1] or 'Button', args[2], false);
+            end;
             return buttonObject;
         end;
 
@@ -2589,9 +2557,6 @@ createWidgets = function(container, nextOrder)
         return buttonObject;
     end;
 
-    ------------------------------------------------------------------
-    -- Input
-    ------------------------------------------------------------------
     function widgets:AddInput(idx2, info2)
         info2 = info2 or {};
         local input = {
@@ -2668,9 +2633,6 @@ createWidgets = function(container, nextOrder)
         return input;
     end;
 
-    ------------------------------------------------------------------
-    -- KeyPicker (en groupbox)
-    ------------------------------------------------------------------
     function widgets:AddKeyPicker(idx2, info2)
         info2 = info2 or {};
         local row = makeRow(58);
@@ -2698,9 +2660,6 @@ createWidgets = function(container, nextOrder)
         return keyPicker;
     end;
 
-    ------------------------------------------------------------------
-    -- Divider / blank
-    ------------------------------------------------------------------
     function widgets:AddDivider()
         local row = makeRow(10, true);
         local line = library2:Create('Frame', {
@@ -2720,9 +2679,6 @@ createWidgets = function(container, nextOrder)
         return makeRow(tonumber(size2) or 12, true);
     end;
 
-    ------------------------------------------------------------------
-    -- Dependency box
-    ------------------------------------------------------------------
     function widgets:AddDependencyBox()
         local depbox = { Dependencies = {} };
 
@@ -2822,9 +2778,6 @@ createWidgets = function(container, nextOrder)
     return widgets;
 end;
 
---------------------------------------------------------------------
--- groupbox / tab
---------------------------------------------------------------------
 local function createGroupbox(tab, info2, column, order2)
     info2 = info2 or {};
     local groupbox = { Tab = tab; Side = column; Elements = {} };
@@ -2964,9 +2917,6 @@ attachTabMethods = function(tab, window, columnCount)
     end;
 end;
 
---------------------------------------------------------------------
--- ColorPicker
---------------------------------------------------------------------
 library2.ColorPickers = {};
 
 local ANIMATION_MODES = { 'Static', 'Rainbow', 'Fading', 'Flash' };
@@ -3245,7 +3195,6 @@ function library2:BuildColorPicker(parent, idx2, info2, layoutOrder)
         library2:AddToRegistry(speedFill, { BackgroundColor3 = 'AccentColor' });
         library2:Create('UICorner', { CornerRadius = UDim.new(1, 0), Parent = speedFill });
 
-        -- interactions
         local function svFromX(x2, y2)
             local pos = svSquare.AbsolutePosition;
             local size2 = svSquare.AbsoluteSize;
@@ -3460,7 +3409,6 @@ function library2:BuildColorPicker(parent, idx2, info2, layoutOrder)
             local tr = colorPicker.Transparency1 + (colorPicker.Transparency2 - colorPicker.Transparency1) * t;
             return c, tr;
         end;
-        -- Flash
         local phase = (now2 * speed2) % 1;
         if phase < 0.5 then
             return colorPicker.Color1, colorPicker.Transparency1;
@@ -3516,7 +3464,6 @@ function library2:BuildColorPicker(parent, idx2, info2, layoutOrder)
         end;
     end);
 
-    -- store editor slot before closing is not needed: values already stored on change
     swatch.MouseEnter:Connect(function()
         swatchStroke.Transparency = 0.15;
     end);
@@ -3533,9 +3480,6 @@ function library2:BuildColorPicker(parent, idx2, info2, layoutOrder)
     return colorPicker;
 end;
 
---------------------------------------------------------------------
--- KeyPicker
---------------------------------------------------------------------
 library2.KeyPickers = {};
 
 function library2:BuildKeyPickerButton(parent, idx2, info2, layoutOrder, parentObj)
@@ -3705,7 +3649,6 @@ function library2:BuildKeyPickerButton(parent, idx2, info2, layoutOrder, parentO
     return keyPicker;
 end;
 
--- global key listener: bind en curso, estado de los keypickers, keybind del menu
 library2:GiveSignal(inputService2.InputBegan:Connect(function(input2)
     local listening = library2.ListeningKeyPicker;
     if listening then
@@ -3791,7 +3734,6 @@ library2:GiveSignal(inputService2.InputEnded:Connect(function(input2)
     end;
 end));
 
--- animation tick + watermark/fps update
 local animClock = 0;
 library2:GiveSignal(renderStepped:Connect(function(delta2)
     animClock = animClock + delta2;
@@ -3805,9 +3747,6 @@ library2:GiveSignal(renderStepped:Connect(function(delta2)
     end;
 end));
 
---------------------------------------------------------------------
--- notifications
---------------------------------------------------------------------
 local notificationCount = 0;
 
 function library2:GetNotificationArea()
@@ -3954,9 +3893,6 @@ function library2:Notify(text2, time2, richText)
     return card;
 end;
 
---------------------------------------------------------------------
--- watermark
---------------------------------------------------------------------
 function library2:GetWatermarkText()
     local text2 = library2.WatermarkTemplate or '';
     text2 = string.gsub(text2, '{fps}', tostring(library2.CurrentFPS or 0));
@@ -4055,9 +3991,6 @@ library2:GiveSignal(inputService2.WindowFocusReleased:Connect(function()
     library2.WindowFocused = false;
 end));
 
---------------------------------------------------------------------
--- player list
---------------------------------------------------------------------
 local PRIORITY_CYCLE = { 'Neutral', 'Friendly', 'Enemy' };
 
 buildPlayerList = function(tab, info2)
@@ -4315,9 +4248,6 @@ buildPlayerList = function(tab, info2)
     return playerList;
 end;
 
---------------------------------------------------------------------
--- listas de jugadores / equipos en dropdowns
---------------------------------------------------------------------
 local function getPlayersString()
     local list = {};
     for _, player2 in ipairs(players2:GetPlayers()) do
@@ -4358,9 +4288,6 @@ pcall(function()
 end);
 library2.RefreshSpecialLists = onSpecialTypeChange;
 
---------------------------------------------------------------------
--- export
---------------------------------------------------------------------
 getgenv().Library = library2;
 getgenv().drain_library = library2;
 return library2;
@@ -4563,7 +4490,6 @@ local themeManager = {} do
 
 	function themeManager:BuildFolderTree()
 		local paths = {}
-
 
 		local parts = self.Folder:split('/')
 		for idx = 1, #parts do
@@ -5036,7 +4962,6 @@ local saveManager = {} do
 			self.Library:Notify(self.Library:TranslateFormat('Auto loaded config %q in %.1fs', name, self.LastLoadTime or 0))
 		end
 	end
-
 
 	function saveManager:BuildConfigSection(tab)
 		assert(self.Library, 'Must set SaveManager.Library')
@@ -5593,8 +5518,6 @@ end
 
 drainBootLog("library built")
 
--- the loader window was removed: the script now runs straight into the main UI.
--- the folder tree is still created so configs, themes and caches keep saving.
 do
     local drainRoot = "Trashware"
     if type(isfolder) == "function" and type(makefolder) == "function" then
@@ -5617,7 +5540,6 @@ local window = library2:CreateWindow({
     TabPadding = 8,
     MenuFadeTime = 0.2,
 })
-
 
 local function notify(title, text, time)
     library2:Notify(library2:Translate(title) .. ": " .. library2:Translate(text), time)
@@ -5860,7 +5782,7 @@ local function modeAngle(mode, phase, range)
     return math.clamp(angle, -range, range)
 end
 
-fakePos.ClearMarker = function()                                                                                                                                                                                                                                                   
+fakePos.ClearMarker = function()
     if fakePos.Adornment then
         pcall(function() fakePos.Adornment:Destroy() end)
         fakePos.Adornment = nil
@@ -6711,7 +6633,6 @@ end)
 
 end)()
 
-
 drainBootLog("window built")
 
 local sensoryEsp = (function()
@@ -6958,9 +6879,6 @@ local espConfig = {
     LocalPlayer = false,
     LimitFPS = 0,
     MaxDistance = 0,
-    DynamicBoxes = true,
-    DynamicBoxesCheap = true,
-    DynamicBoxesIncludeAll = false,
 
     Boxes = false,
     BoxType = "Normal",
@@ -7009,8 +6927,6 @@ local espConfig = {
             Color3 = Color3.fromRGB(255, 0, 0),
         }
     },
-
-    DrawingMode = false,
 
     Names = false,
     TextSize = 12,
@@ -8174,8 +8090,6 @@ local function updateCharacterClone(espObj, character, style, forceRebuild)
     applyCharacterCloneHighlight(layer, style)
 end
 
-local hideDrawings, destroyDrawings
-
 local espObjectSequence = 0
 local createEspObj = function(name)
     espObjectSequence += 1
@@ -8361,7 +8275,6 @@ local createEspObj = function(name)
     espObj.Highlight = nil
 
     espObj.Destroy = function()
-        destroyDrawings(espObj)
         if espObj.BoundingAddedConnection then
             espObj.BoundingAddedConnection:Disconnect()
             espObj.BoundingAddedConnection = nil
@@ -8414,306 +8327,6 @@ local function shouldRunStaggeredRefresh(espObj, field, now, interval, reschedul
     end
     espObj[field] = now + interval
     return true
-end
-
-local drawingAvailable = type(Drawing) == "table" or typeof(Drawing) == "table"
-local drawDefaultFont = 2
-if drawingAvailable then
-    local fonts = Drawing.Fonts
-    if type(fonts) == "table" then
-        drawDefaultFont = fonts.Plex or fonts.Monospace or fonts.UI or fonts.System or 2
-    end
-end
-
-local function safeSetDraw(obj, prop, value)
-    pcall(function() obj[prop] = value end)
-end
-
-local function newDrawSquare(filled, thickness, zindex)
-    local obj = Drawing.new("Square")
-    obj.Visible = false
-    obj.Filled = filled and true or false
-    obj.Thickness = thickness or 1
-    obj.Transparency = 1
-    safeSetDraw(obj, "ZIndex", zindex or 1)
-    return obj
-end
-
-local function newDrawLine(thickness, zindex)
-    local obj = Drawing.new("Line")
-    obj.Visible = false
-    obj.Thickness = thickness or 1
-    obj.Transparency = 1
-    safeSetDraw(obj, "ZIndex", zindex or 1)
-    return obj
-end
-
-local function newDrawText(size, centered, zindex)
-    local obj = Drawing.new("Text")
-    obj.Visible = false
-    obj.Transparency = 1
-    obj.Size = size or 12
-    safeSetDraw(obj, "Font", drawDefaultFont)
-    safeSetDraw(obj, "Center", centered and true or false)
-    safeSetDraw(obj, "Centered", centered and true or false)
-    safeSetDraw(obj, "Outline", true)
-    safeSetDraw(obj, "Outlined", true)
-    safeSetDraw(obj, "OutlineColor", Color3.fromRGB(0, 0, 0))
-    safeSetDraw(obj, "ZIndex", zindex or 5)
-    return obj
-end
-
-local function ensureDrawings(espObj)
-    if espObj.Draw then return espObj.Draw end
-    if not drawingAvailable then return nil end
-
-    local d = {
-        BoxOutline = newDrawSquare(false, 3, 1),
-        Box        = newDrawSquare(false, 1, 2),
-        Fill       = newDrawSquare(true, 1, 0),
-        Corners    = {},
-        CornerOutlines = {},
-        Name       = newDrawText(12, true, 6),
-        Dist       = newDrawText(12, true, 6),
-        Weapon     = newDrawText(12, true, 6),
-        HpBg       = newDrawSquare(true, 1, 3),
-        HpBar      = newDrawSquare(true, 1, 4),
-        HpText     = newDrawText(9, true, 6),
-    }
-    for i = 1, 8 do
-        d.CornerOutlines[i] = newDrawLine(3, 1)
-        d.Corners[i] = newDrawLine(1, 2)
-    end
-
-    espObj.Draw = d
-    return d
-end
-
-function hideDrawings(espObj)
-    local d = espObj and espObj.Draw
-    if not d then return end
-
-    d.BoxOutline.Visible = false
-    d.Box.Visible = false
-    d.Fill.Visible = false
-    d.Name.Visible = false
-    d.Dist.Visible = false
-    d.Weapon.Visible = false
-    d.HpBg.Visible = false
-    d.HpBar.Visible = false
-    d.HpText.Visible = false
-    for i = 1, 8 do
-        d.Corners[i].Visible = false
-        d.CornerOutlines[i].Visible = false
-    end
-end
-
-function destroyDrawings(espObj)
-    local d = espObj and espObj.Draw
-    if not d then return end
-
-    local function kill(obj)
-        if obj then pcall(function() obj:Remove() end) end
-    end
-
-    kill(d.BoxOutline); kill(d.Box); kill(d.Fill)
-    kill(d.Name); kill(d.Dist); kill(d.Weapon)
-    kill(d.HpBg); kill(d.HpBar); kill(d.HpText)
-    for i = 1, 8 do kill(d.Corners[i]); kill(d.CornerOutlines[i]) end
-
-    espObj.Draw = nil
-end
-
-local function drawDistanceValue(getCfg, distanceStuds)
-    if getCfg("Distance.Unit") == "Meters" then
-        return math.floor(distanceStuds / (getCfg("Distance.StudsPerMeter") or 3))
-    end
-    return math.floor(distanceStuds)
-end
-
-local function renderDrawingEsp(espObj, getCfg, runtime, instance, name, distanceStuds, isCheap, noStatus,
-                                humanoid, x, y, sx, sy, px, py, textSize, textColor, boxColor,
-                                health, maxHealth, healthPercent,
-                                topOffset, bottomOffset, leftOffset, rightOffset)
-    local d = ensureDrawings(espObj)
-    if not d then return end
-    hideDrawings(espObj)
-
-    local outlineColor = getCfg("Outlines.Color") or Color3.fromRGB(0, 0, 0)
-    local hasOutline = getCfg("Outlines.Style") ~= "None" and getCfg("Outlines.Enabled") ~= false
-
-    if isCheap then
-        if getCfg("Names") then
-            d.Name.Text = name .. " " .. drawDistanceValue(getCfg, distanceStuds)
-                .. tostring(getCfg("Distance.Ending") or "")
-            d.Name.Size = textSize
-            d.Name.Color = textColor
-            d.Name.Position = Vector2.new(px, py - textSize / 2)
-            d.Name.Visible = true
-        end
-        return
-    end
-
-    local boxesEnabled = getCfg("Boxes")
-    local thickness = getCfg("BoxThickness") or 1
-    local cornerMode = (getCfg("BoxType") or "Normal") == "Corner"
-
-    if boxesEnabled and not cornerMode then
-        if hasOutline then
-            d.BoxOutline.Position = Vector2.new(x - 1, y - 1)
-            d.BoxOutline.Size = Vector2.new(sx + 2, sy + 2)
-            d.BoxOutline.Thickness = thickness + 2
-            d.BoxOutline.Color = outlineColor
-            d.BoxOutline.Visible = true
-        end
-        d.Box.Position = Vector2.new(x, y)
-        d.Box.Size = Vector2.new(sx, sy)
-        d.Box.Thickness = thickness
-        d.Box.Color = boxColor
-        d.Box.Visible = true
-    elseif boxesEnabled and cornerMode then
-        local cw = math.max(math.floor(sx * 0.25), thickness * 3)
-        local ch = math.max(math.floor(sy * 0.25), thickness * 3)
-        local segments = {
-            { x, y, x + cw, y },
-            { x, y, x, y + ch },
-            { x + sx - cw, y, x + sx, y },
-            { x + sx, y, x + sx, y + ch },
-            { x, y + sy, x + cw, y + sy },
-            { x, y + sy - ch, x, y + sy },
-            { x + sx - cw, y + sy, x + sx, y + sy },
-            { x + sx, y + sy - ch, x + sx, y + sy },
-        }
-        for i = 1, 8 do
-            local s = segments[i]
-            local from = Vector2.new(s[1], s[2])
-            local to = Vector2.new(s[3], s[4])
-            if hasOutline then
-                local ol = d.CornerOutlines[i]
-                ol.From, ol.To = from, to
-                ol.Thickness = thickness + 2
-                ol.Color = outlineColor
-                ol.Visible = true
-            end
-            local ln = d.Corners[i]
-            ln.From, ln.To = from, to
-            ln.Thickness = thickness
-            ln.Color = boxColor
-            ln.Visible = true
-        end
-    end
-
-    if boxesEnabled and getCfg("BoxFill.Enabled") then
-        d.Fill.Position = Vector2.new(x, y)
-        d.Fill.Size = Vector2.new(sx, sy)
-        d.Fill.Color = getCfg("BoxFill.Color")
-        d.Fill.Transparency = 1 - (tonumber(getCfg("BoxFill.Transparency")) or 0.9)
-        d.Fill.Visible = true
-    end
-
-    if getCfg("Names") then
-        d.Name.Text = name
-        d.Name.Size = textSize
-        d.Name.Color = textColor
-        d.Name.Position = Vector2.new(px, y - textSize - (getCfg("TextGap") or 0) - topOffset)
-        d.Name.Visible = true
-    end
-
-    local bottomY = y + sy + (getCfg("Distance.Gap") or 0) + bottomOffset
-
-    if getCfg("Distance.Enabled") then
-        local size = getCfg("Distance.TextSize") or textSize
-        d.Dist.Text = drawDistanceValue(getCfg, distanceStuds) .. tostring(getCfg("Distance.Ending") or "")
-        d.Dist.Size = size
-        d.Dist.Color = getCfg("Distance.Color")
-        d.Dist.Position = Vector2.new(px, bottomY)
-        d.Dist.Visible = true
-        bottomY = bottomY + size + (getCfg("Weapon.Gap") or 0)
-    end
-
-    if getCfg("Weapon.Enabled") then
-        local weaponName
-        local holding = (runtime and runtime.Holding) or instance:FindFirstChild("Holding")
-        if holding then
-            if holding:IsA("ValueBase") then
-                if holding.Value then weaponName = tostring(holding.Value) end
-            else
-                weaponName = holding.Name
-            end
-        end
-        if (not weaponName or weaponName == "" or weaponName == "nil") and getCfg("Weapon.UseToolFallback") then
-            local tool = (runtime and runtime.Tool) or instance:FindFirstChildWhichIsA("Tool")
-            if tool then weaponName = tool.Name end
-        end
-        if weaponName and weaponName ~= "" and weaponName ~= "nil" then
-            d.Weapon.Text = weaponName
-            d.Weapon.Size = getCfg("Weapon.TextSize") or textSize
-            d.Weapon.Color = getCfg("Weapon.Color")
-            d.Weapon.Position = Vector2.new(px, bottomY)
-            d.Weapon.Visible = true
-        end
-    end
-
-    local function drawBar(bg, bar, text, prefix, value, maxValue, percent, barColor)
-        local pos = getCfg(prefix .. ".Position")
-        local width = getCfg(prefix .. ".Width") or 2
-        local sideGap = getCfg(prefix .. ".SideGap") or 2
-        local horizontal = pos == "Top" or pos == "Bottom"
-        local outlineOn = getCfg(prefix .. ".Outline.Style") ~= "None"
-
-        local bx, by, bw, bh
-        if horizontal then
-            bw, bh = sx, width
-            bx = x
-            by = pos == "Top" and (y - sideGap - width) or (y + sy + sideGap)
-        else
-            bw, bh = width, sy
-            by = y
-            bx = pos == "Left" and (x - sideGap - width) or (x + sx + sideGap)
-        end
-
-        if outlineOn then
-            bg.Position = Vector2.new(bx - 1, by - 1)
-            bg.Size = Vector2.new(bw + 2, bh + 2)
-            bg.Color = getCfg(prefix .. ".Outline.Color") or outlineColor
-            bg.Visible = true
-        end
-
-        if horizontal then
-            local filled = math.floor(bw * percent)
-            bar.Position = Vector2.new(bx, by)
-            bar.Size = Vector2.new(filled, bh)
-        else
-            local filled = math.floor(bh * percent)
-            bar.Position = Vector2.new(bx, by + bh - filled)
-            bar.Size = Vector2.new(bw, filled)
-        end
-        bar.Color = barColor
-        bar.Visible = true
-
-        local showText = getCfg(prefix .. ".ShowText")
-        if showText and getCfg(prefix .. ".HideWhenFullHP") and value >= maxValue then
-            showText = false
-        end
-        if showText then
-            local size = getCfg(prefix .. ".TextSize") or 9
-            text.Text = tostring(math.floor(value))
-            text.Size = size
-            text.Color = textColor
-            if horizontal then
-                text.Position = Vector2.new(bx + bw / 2, by - size - 1)
-            else
-                text.Position = Vector2.new(bx + bw / 2, by - size - 1)
-            end
-            text.Visible = true
-        end
-    end
-
-    if getCfg("HealthBar.Enabled") and instance:IsA("Model") and humanoid then
-        drawBar(d.HpBg, d.HpBar, d.HpText, "HealthBar", health, maxHealth, healthPercent,
-            Color3.fromHSV(healthPercent * 0.3, 1, 1))
-    end
-
 end
 
 local updateEspObj = function(espObj, position, size, name, distanceStuds, instance, isCheap, nonHuman,
@@ -9156,7 +8769,6 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
                 espObj.ArrowInner.Rotation = rot
                 espObj.ArrowInner.Visible = true
 
-
                 local textY = ay + sz + 4
 
                 if getCfg("OffScreenArrows.Names.Enabled") and name and name ~= "" then
@@ -9243,13 +8855,13 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
 
     if not onScreen or not position or not size then
         setPropertyIfChanged(espObj.Container, "Visible", false)
-        hideDrawings(espObj)
         return
     end
 
     setPropertyIfChanged(espObj.Container, "Visible", true)
     setPropertyIfChanged(espObj.Container, "ZIndex", nonHuman and 1 or 10)
     if getCfg("Names") then
+        espObj.CheapTextCache = nil
         setPropertyIfChanged(espObj.Text, "Text", name)
     end
 
@@ -9298,7 +8910,6 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
     local sx, sy = math.floor(size.X), math.floor(size.Y)
     local x, y = math.floor(px - sx / 2), math.floor(py - sy / 2)
 
-
     local health, maxHealth, healthPercent = 100, 100, 1
     if humanoid then
         health = humanoid.Health
@@ -9326,16 +8937,6 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
         end
     end
 
-    if getCfg("DrawingMode") and drawingAvailable then
-        setPropertyIfChanged(espObj.Container, "Visible", false)
-        renderDrawingEsp(espObj, getCfg, runtime, instance, name, distanceStuds, isCheap, noStatus,
-            humanoid, x, y, sx, sy, px, py, textSize, textColor, boxColor,
-            health, maxHealth, healthPercent,
-            topOffset, bottomOffset, leftOffset, rightOffset)
-        return
-    end
-    hideDrawings(espObj)
-
     if isCheap then
         for i = 1, 4 do
             espObj.Lines[i].Visible = false
@@ -9353,13 +8954,22 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
             distVal = math.floor(distanceStuds)
         end
 
-        setPropertyIfChanged(espObj.Text, "Text", name .. " " .. distVal .. getCfg("Distance.Ending"))
-        espObj.Text.Position = UDim2.new(0, px - 50, 0, py - (textSize / 2))
-        espObj.Text.Visible = getCfg("Names")
+        local distEnding = getCfg("Distance.Ending")
+        if espObj.CheapTextName ~= name or espObj.CheapTextDist ~= distVal
+            or espObj.CheapTextEnding ~= distEnding or espObj.CheapTextCache == nil then
+            espObj.CheapTextName, espObj.CheapTextDist, espObj.CheapTextEnding = name, distVal, distEnding
+            espObj.CheapTextCache = name .. " " .. distVal .. distEnding
+            setPropertyIfChanged(espObj.Text, "Text", espObj.CheapTextCache)
+        end
+        local wantTextX, wantTextY = px - 50, py - (textSize / 2)
+        local curTextPos = espObj.Text.Position
+        if curTextPos.X.Offset ~= wantTextX or curTextPos.Y.Offset ~= wantTextY then
+            espObj.Text.Position = UDim2.new(0, wantTextX, 0, wantTextY)
+        end
+        setPropertyIfChanged(espObj.Text, "Visible", getCfg("Names"))
         espObj.DistanceText.Visible = false
         return
     end
-
 
     if espObj.BoxGeoX ~= x or espObj.BoxGeoY ~= y
         or espObj.BoxGeoSX ~= sx or espObj.BoxGeoSY ~= sy or espObj.BoxGeoT ~= t then
@@ -9521,6 +9131,7 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
 
     if getCfg("Names") then
         setPropertyIfChanged(espObj.Text, "RichText", leftTags ~= "" or rightTags ~= "")
+        espObj.CheapTextCache = nil
         setPropertyIfChanged(espObj.Text, "Text", finalNameText)
         espObj.Text.Position = UDim2.new(0, px - 50, 0, nameY)
         espObj.Text.Visible = true
@@ -9550,7 +9161,6 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
     if getCfg("Weapon.Enabled") then
         local weaponName = nil
 
-
         local holding = (runtime and runtime.Holding) or instance:FindFirstChild("Holding")
         if holding then
             if holding:IsA("ValueBase") then
@@ -9561,7 +9171,6 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
                 weaponName = holding.Name
             end
         end
-
 
         if (not weaponName or weaponName == "" or weaponName == "nil") and getCfg("Weapon.UseToolFallback") then
             local tool = (runtime and runtime.Tool) or instance:FindFirstChildWhichIsA("Tool")
@@ -9628,7 +9237,6 @@ local updateEspObj = function(espObj, position, size, name, distanceStuds, insta
             espObj.HealthBar.Size = UDim2.new(0, hpWidth, 0, sy + 1)
             espObj.HealthBar.Position = UDim2.new(0, 0, 0, -(sy + 1 - barHeight))
         end
-
 
         local gradientEnabled = getCfg("HealthBar.Gradient.Enabled")
         setPropertyIfChanged(espObj.HealthGradient, "Enabled", gradientEnabled and not isHorizontal)
@@ -9714,22 +9322,6 @@ local boxCornerSigns = {
     Vector3.new(-1, -1, -1),
 }
 
-local expandFullProjectedBounds = function(cf, size, minX, minY, maxX, maxY)
-    local halfX, halfY, halfZ = size.X * 0.5, size.Y * 0.5, size.Z * 0.5
-    for _, sign in ipairs(boxCornerSigns) do
-        local px, py = projectWorldPoint(cf * Vector3.new(
-            halfX * sign.X,
-            halfY * sign.Y,
-            halfZ * sign.Z
-        ))
-        if px < minX then minX = px end
-        if px > maxX then maxX = px end
-        if py < minY then minY = py end
-        if py > maxY then maxY = py end
-    end
-    return minX, minY, maxX, maxY
-end
-
 local expandCheapProjectedBounds = function(part, minX, minY, maxX, maxY)
     local cf, halfSize = part.CFrame, part.Size * 0.5
     local s1x, s1y = projectWorldPoint(cf * Vector3.new(halfSize.X, halfSize.Y, halfSize.Z))
@@ -9794,18 +9386,16 @@ local ensureLocalBounds = function(instance, espObj, rootCf)
     local fresh = bounds
         and not espObj.BoundingPartsDirty
         and (frameNow - (espObj.LocalBoundsAt or 0)) < localBoundsInterval
-        and espObj.LocalBoundsAll == espConfig.DynamicBoxesIncludeAll
 
     if fresh then return bounds end
 
     local abs, min, max = math.abs, math.min, math.max
     local lowX, lowY, lowZ = math.huge, math.huge, math.huge
     local highX, highY, highZ = -math.huge, -math.huge, -math.huge
-    local includeAll = espConfig.DynamicBoxesIncludeAll
     local count = 0
 
     for _, part in ipairs(ensureBoundingPartCache(espObj, instance)) do
-        if part.Parent and (includeAll or (part.Name ~= "HumanoidRootPart" and part.Transparency ~= 1)) then
+        if part.Parent and part.Name ~= "HumanoidRootPart" and part.Transparency ~= 1 then
             count += 1
             local relative = rootCf:ToObjectSpace(part.CFrame)
             local half = part.Size * 0.5
@@ -9837,7 +9427,6 @@ local ensureLocalBounds = function(instance, espObj, rootCf)
     end
 
     espObj.LocalBoundsAt = frameNow
-    espObj.LocalBoundsAll = includeAll
     return bounds
 end
 
@@ -9884,55 +9473,21 @@ local get2DBoundingBox = function(instance, espObj, runtime)
     local positionX, _, onScreen = projectOnScreen(rootPosition)
     if not onScreen then return false, nil, nil end
 
-    if not espConfig.DynamicBoxes then
-        local humanoid = instance:IsA("Model") and ((runtime and runtime.Humanoid) or instance:FindFirstChild("Humanoid"))
-        if humanoid then
-            local isR6 = humanoid.RigType == Enum.HumanoidRigType.R6
-            local topOffset = isR6 and 2.8 or 3.0
-            local bottomOffset = isR6 and 3.0 or 3.5
-            local _, topY = projectWorldPoint(rootPosition + Vector3.new(0, topOffset, 0))
-            local _, bottomY = projectWorldPoint(rootPosition - Vector3.new(0, bottomOffset, 0))
-            local height = math.abs(topY - bottomY)
-            return true, Vector2.new(positionX, (topY + bottomY) / 2), Vector2.new(height * 0.65, height)
-        end
-
-        local cf, size
-        if instance:IsA("Model") then
-            cf, size = instance:GetBoundingBox()
-        else
-            cf, size = instance.CFrame, instance.Size
-        end
-
-        local minX, minY, maxX, maxY = expandFullProjectedBounds(
-            cf, size, math.huge, math.huge, -math.huge, -math.huge
-        )
-        return true, Vector2.new((minX + maxX) / 2, (minY + maxY) / 2), Vector2.new(maxX - minX, maxY - minY)
-    end
-
-    if espConfig.DynamicBoxesCheap and instance:IsA("Model") then
+    if instance:IsA("Model") then
         return getFastCombinedProjectedBounds(instance, espObj, rootPart)
     end
 
     local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
-    local includeAll = espConfig.DynamicBoxesIncludeAll
     local partCount = 0
 
     if instance:IsA("BasePart") then
         partCount = 1
-        if espConfig.DynamicBoxesCheap then
-            minX, minY, maxX, maxY = expandCheapProjectedBounds(instance, minX, minY, maxX, maxY)
-        else
-            minX, minY, maxX, maxY = expandFullProjectedBounds(instance.CFrame, instance.Size, minX, minY, maxX, maxY)
-        end
+        minX, minY, maxX, maxY = expandCheapProjectedBounds(instance, minX, minY, maxX, maxY)
     else
         for _, part in ipairs(ensureBoundingPartCache(espObj, instance)) do
-            if part.Parent and (includeAll or (part.Name ~= "HumanoidRootPart" and part.Transparency ~= 1)) then
+            if part.Parent and part.Name ~= "HumanoidRootPart" and part.Transparency ~= 1 then
                 partCount = partCount + 1
-                if espConfig.DynamicBoxesCheap then
-                    minX, minY, maxX, maxY = expandCheapProjectedBounds(part, minX, minY, maxX, maxY)
-                else
-                    minX, minY, maxX, maxY = expandFullProjectedBounds(part.CFrame, part.Size, minX, minY, maxX, maxY)
-                end
+                minX, minY, maxX, maxY = expandCheapProjectedBounds(part, minX, minY, maxX, maxY)
             end
         end
     end
@@ -9949,8 +9504,6 @@ local function disableEspObj(espObj)
     setPropertyIfChanged(espObj.ArrowOutline, "Visible", false)
     setPropertyIfChanged(espObj.ArrowName, "Visible", false)
     setPropertyIfChanged(espObj.ArrowDist, "Visible", false)
-    hideDrawings(espObj)
-
     espObj.ActiveChamType = nil
     if espObj.Highlight then
         setPropertyIfChanged(espObj.Highlight, "Enabled", false)
@@ -10407,7 +9960,6 @@ function esp:GetConfig()
     return espConfig
 end
 
-
 getgenv().SensoryESP_Unload = function()
     esp:Unload()
 end
@@ -10484,7 +10036,7 @@ silentAim = {
     DeadCheck    = false,
     CheckForceShield = false,
     CheckFriendly = false,
-    FOVRadius    = 10, 
+    FOVRadius    = 10,
     DrawFOV      = false,
     FOVCenterOnly = false,
     FOVFilled    = false,
@@ -10503,6 +10055,9 @@ saMapRayParams.FilterType = Enum.RaycastFilterType.Include
 saMapRayParams.IgnoreWater = true
 
 local function saGetHitscanPartNames()
+    local cached = silentAim._hitscanNames
+    if cached then return cached end
+
     local names = {}
     local seen = {}
 
@@ -10520,10 +10075,11 @@ local function saGetHitscanPartNames()
         end
     end
 
+    silentAim._hitscanNames = names
     return names
 end
 
-local function saShouldIgnore(player)
+local function saShouldIgnore(player, localRootPart, charStatsNode)
     if not player or player == lp2 then return true end
 
     local char = player.Character
@@ -10534,7 +10090,7 @@ local function saShouldIgnore(player)
     if silentAim.CheckForceShield and char:FindFirstChildOfClass("ForceField") then return true end
 
     if silentAim.CheckDown then
-        local charStats = repSt:FindFirstChild("CharStats")
+        local charStats = charStatsNode or repSt:FindFirstChild("CharStats")
         local playerStats = charStats and charStats:FindFirstChild(player.Name)
         local downed = playerStats and playerStats:FindFirstChild("Downed")
         if downed and downed.Value == true then return true end
@@ -10545,7 +10101,11 @@ local function saShouldIgnore(player)
     end
 
     if silentAim.MaxDistance > 0 then
-        local localRoot = lp2.Character and lp2.Character:FindFirstChild("HumanoidRootPart")
+        local localRoot = localRootPart
+        if localRoot == nil then
+            local localCharacter = lp2.Character
+            localRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart") or false
+        end
         local targetRoot = char:FindFirstChild("HumanoidRootPart")
         if localRoot and targetRoot and (localRoot.Position - targetRoot.Position).Magnitude > silentAim.MaxDistance then
             return true
@@ -10555,19 +10115,23 @@ local function saShouldIgnore(player)
     return false
 end
 
+local saMapFilterScratch = {}
+
 local function saPathBlocked(origin, goal)
     if not silentAim.WallCheck then return false end
 
     local direction = goal - origin
-    if direction.Magnitude <= 0 then return false end
+    local distance = direction.Magnitude
+    if distance <= 0 then return false end
 
     local mapFolder = workspace:FindFirstChild("Map")
     if not mapFolder then return false end
 
-    saMapRayParams.FilterDescendantsInstances = { mapFolder }
+    saMapFilterScratch[1] = mapFolder
+    saMapRayParams.FilterDescendantsInstances = saMapFilterScratch
 
-    local unit = direction.Unit
-    local remaining = direction.Magnitude
+    local unit = direction / distance
+    local remaining = distance
     local current = origin
 
     while remaining > 0 do
@@ -10627,31 +10191,43 @@ local function saBuildGoal(origin, part, tool, includeSpread)
     return goal
 end
 
-local function saCollectPointsForPlayer(player, cameraPosition, cameraLook, maximumAngle, partNames)
-    if saShouldIgnore(player) then return {} end
+local saPointPool = {}
+local saPointCount = 0
+local saPointsBuffer = {}
+
+local function saCollectPointsForPlayer(player, cameraPosition, cameraLook, maximumAngle, partNames, out, localRootPart, charStatsNode)
+    if saShouldIgnore(player, localRootPart, charStatsNode) then return end
 
     local character = player.Character
-    local points = {}
 
     for _, partName in ipairs(partNames) do
         local part = character:FindFirstChild(partName)
         if not part or not part:IsA("BasePart") then continue end
 
         local offset = part.Position - cameraPosition
-        if offset.Magnitude <= 0 then continue end
+        local length = offset.Magnitude
+        if length <= 0 then continue end
 
-        local angle = math.acos(math.clamp(cameraLook:Dot(offset.Unit), -1, 1))
+        local angle = math.acos(math.clamp(cameraLook:Dot(offset) / length, -1, 1))
         if angle > maximumAngle then continue end
         if saPathBlocked(cameraPosition, part.Position) then continue end
 
-        points[#points + 1] = {
-            player = player,
-            part = part,
-            angle = angle,
-        }
+        saPointCount = saPointCount + 1
+        local point = saPointPool[saPointCount]
+        if point then
+            point.player = player
+            point.part = part
+            point.angle = angle
+        else
+            point = {
+                player = player,
+                part = part,
+                angle = angle,
+            }
+            saPointPool[saPointCount] = point
+        end
+        out[#out + 1] = point
     end
-
-    return points
 end
 
 local function saChoosePoint(points, useAccuracyRoll)
@@ -10691,20 +10267,28 @@ local function saFindTarget(useAccuracyRoll, onlyPlayer)
     local partNames = saGetHitscanPartNames()
     if #partNames == 0 then return nil end
 
-    local points = {}
+    local charStatsNode = nil
+    if silentAim.CheckDown then
+        charStatsNode = repSt:FindFirstChild("CharStats")
+    end
+    local localRootPart = nil
+    if silentAim.MaxDistance > 0 then
+        local localCharacter = lp2.Character
+        localRootPart = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart") or false
+    end
+
+    table.clear(saPointsBuffer)
+    saPointCount = 0
 
     if onlyPlayer then
-        points = saCollectPointsForPlayer(onlyPlayer, cameraPosition, cameraLook, maximumAngle, partNames)
+        saCollectPointsForPlayer(onlyPlayer, cameraPosition, cameraLook, maximumAngle, partNames, saPointsBuffer, localRootPart, charStatsNode)
     else
         for _, player in ipairs(plrs:GetPlayers()) do
-            local playerPoints = saCollectPointsForPlayer(player, cameraPosition, cameraLook, maximumAngle, partNames)
-            for _, point in ipairs(playerPoints) do
-                points[#points + 1] = point
-            end
+            saCollectPointsForPlayer(player, cameraPosition, cameraLook, maximumAngle, partNames, saPointsBuffer, localRootPart, charStatsNode)
         end
     end
 
-    return saChoosePoint(points, useAccuracyRoll)
+    return saChoosePoint(saPointsBuffer, useAccuracyRoll)
 end
 
 local function saRefreshTarget(useAccuracyRoll)
@@ -10716,6 +10300,7 @@ local function saRefreshTarget(useAccuracyRoll)
 
     local candidate = saFindTarget(useAccuracyRoll)
     local candidatePlayer = candidate and candidate.player or nil
+    local candidatePart = candidate and candidate.part or nil
 
     if candidatePlayer ~= silentAim._lastTargetPlayer then
         local now = tick()
@@ -10726,8 +10311,8 @@ local function saRefreshTarget(useAccuracyRoll)
         if keepOld then
             local oldCandidate = saFindTarget(useAccuracyRoll, silentAim._lastTargetPlayer)
             if oldCandidate then
-                candidate = oldCandidate
                 candidatePlayer = oldCandidate.player
+                candidatePart = oldCandidate.part
             else
                 silentAim._lastTargetPlayer = candidatePlayer
                 silentAim._lastSwitchTime = now
@@ -10738,7 +10323,7 @@ local function saRefreshTarget(useAccuracyRoll)
         end
     end
 
-    silentAim.target = candidate and candidate.part or nil
+    silentAim.target = candidatePart
     silentAim.targetPlayer = candidatePlayer
     return silentAim.target
 end
@@ -10988,6 +10573,7 @@ silentAimSection:AddDropdown('SAHitscanPoints', {
         silentAim.HitscanPoints.Body = values.Body == true
         silentAim.HitscanPoints.Arms = values.Arms == true
         silentAim.HitscanPoints.Legs = values.Legs == true
+        silentAim._hitscanNames = nil
     end,
 })
 
@@ -11143,7 +10729,6 @@ environment.DrainSilentAimCleanup = cleanupSilentAim
 library2:OnUnload(cleanupSilentAim)
 end)()
 drainBootLog("silentaim built")
-
 
 local legitAimFlags = {
     enabled = false,
@@ -12214,7 +11799,6 @@ stockFinderSection:AddButton({
 
 library2:OnUnload(stockFinderClear)
 
-
 ;(function()
 local publicNameSpoof = {
     Enabled = false,
@@ -12644,6 +12228,350 @@ securitySection:AddInput('SecLBLevelValue', {
     end,
 })
 
+local adminCheck = {
+    Enabled = false,
+    Connection = nil,
+    Toggle = nil,
+}
+
+local adminCheckPlayers = game:GetService("Players")
+local adminCheckLocal = adminCheckPlayers.LocalPlayer
+
+local adminCheckStaff = {
+    groups = {
+        [4165692] = {
+            ["Tester"] = true, ["Contributor"] = true, ["Tester+"] = true, ["Developer"] = true,
+            ["Developer+"] = true, ["Community Manager"] = true, ["Manager"] = true, ["Owner"] = true,
+        },
+        [32406137] = {
+            ["Junior"] = true, ["Moderator"] = true, ["Senior"] = true, ["Administrator"] = true,
+            ["Manager"] = true, ["Holder"] = true,
+        },
+        [8024440] = {
+            ["zzzz"] = true, ["reshape enjoyer"] = true, ["i heart reshape"] = true, ["reshape superfan"] = true,
+        },
+        [14927228] = {
+            ["\xe2\x99\x9e"] = true,
+        },
+    },
+    users = {
+        3294804378, 93676120, 54087314, 81275825, 140837601, 1229486091, 46567801, 418086275, 29706395,
+        3717066084, 1424338327, 5046662686, 5046661126, 5046659439, 418199326, 1024216621, 1810535041,
+        63238912, 111250044, 63315426, 730176906, 141193516, 194512073, 193945439, 412741116, 195538733,
+        102045519, 955294, 957835150, 25689921, 366613818, 281593651, 455275714, 208929505, 96783330,
+        156152502, 93281166, 959606619, 142821118, 632886139, 175931803, 122209625, 278097946, 142989311,
+        1517131734, 446849296, 87189764, 67180844, 9212846, 47352513, 48058122, 155413858, 10497435,
+        513615792, 55893752, 55476024, 151691292, 136584758, 16983447, 3111449, 94693025, 271400893,
+        5005262660, 295331237, 64489098, 244844600, 114332275, 25048901, 69262878, 50801509, 92504899,
+        42066711, 50585425, 31365111, 166406495, 2457253857, 29761878, 21831137, 948293345, 439942262,
+        38578487, 1163048, 7713309208, 3659305297, 15598614, 34616594, 626833004, 198610386, 153835477,
+        3923114296, 3937697838, 102146039, 119861460, 371665775, 1206543842, 93428604, 1863173316, 90814576,
+        374665997, 423005063, 140172831, 42662179, 9066859, 438805620, 14855669, 727189337, 1871290386,
+        608073286,
+    },
+}
+
+local function adminCheckHasTracker(player)
+    if not player or not player:IsA("Player") then return false, nil end
+    local children = player:GetChildren()
+    for i = 1, #children do
+        local child = children[i]
+        if type(child.Name) == "string" and string.sub(child.Name, -8) == "Tracker$" then
+            local trackedName = string.sub(child.Name, 1, -9)
+            if adminCheckPlayers:FindFirstChild(trackedName) then
+                return true, trackedName
+            end
+        end
+    end
+    return false, nil
+end
+
+local function adminCheckIsStaff(player)
+    if not player or not player:IsA("Player") then return false end
+    for groupID, roles in pairs(adminCheckStaff.groups) do
+        local okRank, rank = pcall(function() return player:GetRankInGroup(groupID) end)
+        if okRank and rank and rank > 0 then
+            local okRole, roleName = pcall(function() return player:GetRoleInGroup(groupID) end)
+            if okRole and roleName and roles[roleName] then
+                return true, roleName, groupID
+            end
+        end
+    end
+    for i = 1, #adminCheckStaff.users do
+        if player.UserId == adminCheckStaff.users[i] then
+            return true, "UserID", player.UserId
+        end
+    end
+    return false
+end
+
+local function adminCheckFormat(staffInfo)
+    if not staffInfo or not staffInfo.Staff then return "Staff detected." end
+    local message = "Staff detected:"
+    for i, staff in ipairs(staffInfo.Staff) do
+        local idType, idValue = "Role", (staff.Role or "Unknown")
+        if staff.Role == "UserID" then
+            idType, idValue = "UserID", (staff.GroupId or "Unknown")
+        elseif staff.Role == "Tracker User" then
+            idType, idValue = "Tracker", "Active"
+        end
+        message = message .. string.format("\n- %s (%s: %s)%s",
+            staff.Name or "Unknown", idType, idValue,
+            staff.TrackedPlayer and (" - Tracking: " .. staff.TrackedPlayer) or "")
+    end
+    return message
+end
+
+local function adminCheckKick(staffInfo)
+    pcall(function()
+        adminCheckLocal:Kick("Staff joined\n\n" .. adminCheckFormat(staffInfo))
+    end)
+end
+
+local adminCheckWarnUi = nil
+local adminCheckWarnState = { Open = false, Staff = {}, Token = 0 }
+
+local function adminCheckCloseWarn()
+    adminCheckWarnState.Token = adminCheckWarnState.Token + 1
+    adminCheckWarnState.Open = false
+    adminCheckWarnState.Staff = {}
+    if adminCheckWarnUi then
+        adminCheckWarnUi.Frame.Visible = false
+    end
+end
+
+local function adminCheckFinishKick()
+    local list = adminCheckWarnState.Staff
+    adminCheckCloseWarn()
+    adminCheckKick({ Staff = list })
+end
+
+local function adminCheckBuildWarn()
+    local frame = library2:Create('Frame', {
+        Name = 'AdminCheckWarning',
+        BackgroundColor3 = library2.BackgroundColor,
+        BackgroundTransparency = 0.04,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        Size = UDim2.fromOffset(360, 190),
+        Visible = false,
+        ZIndex = 660,
+        Parent = library2.ScreenGui,
+    })
+    library2:AddToRegistry(frame, { BackgroundColor3 = 'BackgroundColor' })
+    library2:Create('UICorner', { CornerRadius = UDim.new(0, 10), Parent = frame })
+    local stroke = library2:Create('UIStroke', { Thickness = 1, Transparency = 0.3, Parent = frame })
+    library2:AddToRegistry(stroke, { Color = 'RiskColor' })
+
+    local title = library2:Create('TextLabel', {
+        BackgroundTransparency = 1,
+        Font = library2.FontBold,
+        Text = 'STAFF DETECTED',
+        TextColor3 = library2.RiskColor,
+        TextSize = 16,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Position = UDim2.fromOffset(14, 12),
+        Size = UDim2.new(1, -28, 0, 20),
+        ZIndex = 661,
+        Parent = frame,
+    })
+    library2:AddToRegistry(title, { TextColor3 = 'RiskColor' })
+
+    local body = library2:Create('TextLabel', {
+        Name = 'WarnBody',
+        BackgroundTransparency = 1,
+        Font = library2.Font,
+        Text = '',
+        TextColor3 = library2.FontColor,
+        TextSize = 13,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        Position = UDim2.fromOffset(14, 38),
+        Size = UDim2.new(1, -28, 0, 76),
+        ZIndex = 661,
+        Parent = frame,
+    })
+    library2:AddToRegistry(body, { TextColor3 = 'FontColor' })
+
+    local countdown = library2:Create('TextLabel', {
+        Name = 'WarnCountdown',
+        BackgroundTransparency = 1,
+        Font = library2.FontBold,
+        Text = '',
+        TextColor3 = library2.SecondaryColor,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Position = UDim2.fromOffset(14, 118),
+        Size = UDim2.new(1, -28, 0, 16),
+        ZIndex = 661,
+        Parent = frame,
+    })
+    library2:AddToRegistry(countdown, { TextColor3 = 'SecondaryColor' })
+
+    local exitBtn = library2:Create('TextButton', {
+        Name = 'ExitButton',
+        BackgroundColor3 = library2.RiskColor,
+        BackgroundTransparency = 0.05,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Font = library2.FontBold,
+        Text = 'Exit',
+        TextColor3 = library2.FontColor,
+        TextSize = 13,
+        Position = UDim2.fromOffset(14, 144),
+        Size = UDim2.fromOffset(162, 30),
+        ZIndex = 661,
+        Parent = frame,
+    })
+    library2:AddToRegistry(exitBtn, { BackgroundColor3 = 'RiskColor'; TextColor3 = 'FontColor' })
+    library2:Create('UICorner', { CornerRadius = UDim.new(0, 7), Parent = exitBtn })
+
+    local stayBtn = library2:Create('TextButton', {
+        Name = 'StayButton',
+        BackgroundColor3 = library2.OutlineColor,
+        BackgroundTransparency = 0.05,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Font = library2.FontBold,
+        Text = 'Stay',
+        TextColor3 = library2.FontColor,
+        TextSize = 13,
+        Position = UDim2.fromOffset(184, 144),
+        Size = UDim2.fromOffset(162, 30),
+        ZIndex = 661,
+        Parent = frame,
+    })
+    library2:AddToRegistry(stayBtn, { BackgroundColor3 = 'OutlineColor'; TextColor3 = 'FontColor' })
+    library2:Create('UICorner', { CornerRadius = UDim.new(0, 7), Parent = stayBtn })
+
+    local ui = { Frame = frame, Body = body, Countdown = countdown, Exit = exitBtn, Stay = stayBtn }
+
+    library2:BindClick(exitBtn, function()
+        adminCheckFinishKick()
+    end)
+    library2:BindClick(stayBtn, function()
+        adminCheckCloseWarn()
+    end)
+
+    return ui
+end
+
+local function adminCheckShowWarn(entries)
+    if not adminCheckWarnUi then
+        adminCheckWarnUi = adminCheckBuildWarn()
+    end
+    for _, entry in ipairs(entries) do
+        table.insert(adminCheckWarnState.Staff, entry)
+    end
+    adminCheckWarnState.Open = true
+    adminCheckWarnUi.Frame.Visible = true
+
+    local lines = {}
+    for i, staff in ipairs(adminCheckWarnState.Staff) do
+        local roleText
+        if staff.Role == 'Tracker User' then
+            roleText = 'Tracker (tracking ' .. tostring(staff.TrackedPlayer or 'unknown') .. ')'
+        elseif staff.Role == 'UserID' then
+            roleText = 'UserID ' .. tostring(staff.GroupId or '?')
+        else
+            roleText = tostring(staff.Role or 'Unknown')
+        end
+        lines[#lines + 1] = '- ' .. tostring(staff.Name or 'Unknown') .. '  ·  ' .. roleText
+    end
+    adminCheckWarnUi.Body.Text = table.concat(lines, '\n')
+
+    adminCheckWarnState.Token = adminCheckWarnState.Token + 1
+    local token = adminCheckWarnState.Token
+    task.spawn(function()
+        for i = 5, 1, -1 do
+            if adminCheckWarnState.Token ~= token then return end
+            if adminCheckWarnUi then
+                adminCheckWarnUi.Countdown.Text = 'Auto-kick in ' .. tostring(i) .. 's - choose Exit or Stay'
+            end
+            task.wait(1)
+        end
+        if adminCheckWarnState.Token ~= token then return end
+        adminCheckFinishKick()
+    end)
+end
+local function adminCheckScanCurrent()
+    local staffFound = {}
+    local current = adminCheckPlayers:GetPlayers()
+    for i = 1, #current do
+        local player = current[i]
+        if player ~= adminCheckLocal then
+            local isPlayerStaff, role, groupID = adminCheckIsStaff(player)
+            local hasTrackers, trackedName = adminCheckHasTracker(player)
+            if isPlayerStaff or hasTrackers then
+                table.insert(staffFound, {
+                    Name = player.Name,
+                    Role = hasTrackers and "Tracker User" or role,
+                    GroupId = groupID,
+                    TrackedPlayer = trackedName,
+                })
+            end
+        end
+    end
+    if #staffFound > 0 then
+        adminCheckShowWarn(staffFound)
+        return true
+    end
+    return false
+end
+
+local function adminCheckOnJoin(player)
+    if not adminCheck.Enabled then return end
+    local isPlayerStaff, role, groupID = adminCheckIsStaff(player)
+    local hasTrackers, trackedName = adminCheckHasTracker(player)
+    if isPlayerStaff or hasTrackers then
+        adminCheckShowWarn({ {
+            Name = player.Name,
+            Role = hasTrackers and "Tracker User" or role,
+            GroupId = groupID,
+            TrackedPlayer = trackedName,
+        } })
+    end
+end
+
+local function adminCheckEnable()
+    if adminCheck.Enabled then return end
+    adminCheck.Enabled = true
+    if adminCheck.Connection then
+        adminCheck.Connection:Disconnect()
+    end
+    adminCheck.Connection = adminCheckPlayers.PlayerAdded:Connect(adminCheckOnJoin)
+    library2:GiveSignal(adminCheck.Connection)
+    library2:Notify("Admin check: monitoring active", 5)
+    task.spawn(function()
+        adminCheckScanCurrent()
+    end)
+end
+
+local function adminCheckDisable()
+    if not adminCheck.Enabled then return end
+    adminCheck.Enabled = false
+    adminCheckCloseWarn()
+    if adminCheck.Connection then
+        adminCheck.Connection:Disconnect()
+        adminCheck.Connection = nil
+    end
+end
+
+local adminCheckToggle = securitySection:AddToggle('ViewAdminCheck', {
+    Text = "Admin check",
+    Default = false,
+    Warn = true,
+    Tooltip = "Kicks you if game staff (group roles, user IDs or trackers) are in the server.",
+    Callback = function(state)
+        if state then adminCheckEnable() else adminCheckDisable() end
+    end,
+})
+adminCheck.Toggle = adminCheckToggle
+
+library2:OnUnload(adminCheckDisable)
+
 library2:OnUnload(function()
     spoofStop("xp", securityConnections)
     spoofStop("level_hud", securityConnections)
@@ -12868,6 +12796,7 @@ meleeAura.Toggle = miscSection:AddToggle('MiscMeleeAura', {
 meleeAura.Toggle:AddKeyPicker('MiscMeleeAuraKey', {
     Default = 'None',
     Mode = "Toggle",
+    Below = true,
     Text = "Melee Aura",
     Callback = function(active)
         meleeAura.Toggle:SetValue(active)
@@ -13018,7 +12947,7 @@ local meleeSilent = {
     HitParts    = { Head = true },
     PartGroups  = {
         Head  = { "Head" },
-        Body  = { "Torso", "UpperTorso", "LowerTorso" }, 
+        Body  = { "Torso", "UpperTorso", "LowerTorso" },
         Arms  = { "Right Arm", "Left Arm", "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm" },
         Legs  = { "Right Leg", "Left Leg", "RightUpperLeg", "LeftUpperLeg", "RightLowerLeg", "LeftLowerLeg" },
     },
@@ -13084,7 +13013,7 @@ meleeSilent.Install = function()
 
                 local dir = part.Position - camPos
                 local mag = dir.Magnitude
-                if mag > 30 then continue end 
+                if mag > 30 then continue end
 
                 local dotVal = lookVec:Dot(dir / mag)
                 if dotVal < fovCos then continue end
@@ -13138,7 +13067,7 @@ miscSection:AddSlider('MiscMeleeSilentFOV', {
     Default  = 15,
     Rounding = 0,
     Suffix   = "°",
-    Callback = function(value) meleeSilent.FOV = value end,                           
+    Callback = function(value) meleeSilent.FOV = value end,
 })
 
 miscSection:AddDropdown('MiscMeleeSilentPoints', {
@@ -13395,7 +13324,6 @@ movementSection:AddSlider('MiscFlySpeed', {
     Callback = function(value) flyState.Speed = value end,
 })
 
-
 local otherSection = miscPage:AddColumnGroupbox(3, "Other")
 
 local noWireDamage = {
@@ -13514,7 +13442,6 @@ otherSection:AddToggle('MiscNoWireDamage', {
 
 library2:OnUnload(disableNoWireDamage)
 
-
 local function removeNoFallDamageFf()
     if rb.NoFallDamageFF then
         pcall(function() rb.NoFallDamageFF:Destroy() end)
@@ -13628,7 +13555,6 @@ otherSection:AddDropdown('MiscNoFallDamageMethod', {
 })
 
 library2:OnUnload(stopNoFallDamageForcefield)
-
 
 local spectateRageTargetProvider
 
@@ -14575,6 +14501,7 @@ autoBlockToggle = otherSection:AddToggle('MiscAutoBlock', {
 autoBlockToggle:AddKeyPicker('MiscAutoBlockKey', {
     Default = 'None',
     Mode = "Toggle",
+    Below = true,
     Text = "Auto Block",
     Callback = function(active)
         autoBlockToggle:SetValue(active)
@@ -14718,7 +14645,7 @@ local ragebotFlags = {
     enabled = false,
     fire_Rate = 50,
     fire_Rate_Per_Weapon = false,
-    surface_mode = "None", 
+    surface_mode = "None",
     fov_Radius = 150,
     fov_Limit = false,
     show_Fov = true,
@@ -15088,9 +15015,6 @@ local function applyRageHitmarkerSoundSettings(sound)
     ragebotController.HitSoundApplying[sound] = nil
 end
 
-
--- Hit Chams removed. The game's HitmarkerSound is still watched because the
--- Hitsounds feature ("Hit Check" method) triggers off it.
 local hitSoundWatch = {
     Connections = setmetatable({}, { __mode = "k" }),
     LastPulse = setmetatable({}, { __mode = "k" }),
@@ -15663,7 +15587,7 @@ local ragePathFinding = (function()
     }
 
     local cardinalDirections = {
-        Vector3.new(0, 1, 0), 
+        Vector3.new(0, 1, 0),
         Vector3.new(0, -1, 0),
         Vector3.new(0, 0, 1),
         Vector3.new(0, 0, -1),
@@ -17235,7 +17159,6 @@ local function fireRageShot()
         return
     end
 
-
     local rageTargetPlayer = plrs:GetPlayerFromCharacter(targetCharacter)
     if rageTargetPlayer then
         ragebotController.LastShotTarget = rageTargetPlayer
@@ -17406,7 +17329,6 @@ function ragebotController:Unload()
         self.TargetLine:Remove()
         self.TargetLine = nil
     end
-
 
     environment.DrainRagebotCleanup = nil
 end
@@ -18343,7 +18265,6 @@ table.insert(nr.connections, lp2.CharacterAdded:Connect(function(ch)
 end))
 if lp2.Character then nrHookChar(lp2.Character) end
 
-
 local function nrApplyCf()
     if nr.CFHook then return end
     nr.CFHook = hookmetamethod(game, "__newindex", function(self, key, value, ...)
@@ -18448,32 +18369,6 @@ sensoryGeneral:AddSlider('SensoryMaxDistance', {
     Suffix = ' st',
     Tooltip = 'Skips all drawing work for targets past this range. 0 = no limit.',
     Callback = function(value) sensoryEspConfig.MaxDistance = value end,
-})
-
-sensoryGeneral:AddToggle('SensoryDynamicBoxes', {
-    Text = 'Dynamic boxes',
-    Default = true,
-    Callback = function(value) sensoryEspConfig.DynamicBoxes = value end,
-})
-
-sensoryGeneral:AddToggle('SensoryDrawingMode', {
-    Text = 'Drawing mode',
-    Default = false,
-    Tooltip = 'Renders box, names, distance, weapon, bars and flags with Drawing instead of GUI frames. Gradients and team/friendly tags are dropped',
-    Callback = function(value) sensoryEspConfig.DrawingMode = value end,
-})
-
-sensoryGeneral:AddToggle('SensoryDynamicCheap', {
-    Text = 'Cheap dynamic boxes',
-    Default = true,
-    Tooltip = 'Big FPS win. Turn off only if box edges look slightly loose',
-    Callback = function(value) sensoryEspConfig.DynamicBoxesCheap = value end,
-})
-
-sensoryGeneral:AddToggle('SensoryDynamicAll', {
-    Text = 'Include all body parts',
-    Default = false,
-    Callback = function(value) sensoryEspConfig.DynamicBoxesIncludeAll = value end,
 })
 
 local sensoryBoxesToggle = sensoryBoxes:AddToggle('SensoryBoxes', {
@@ -19546,7 +19441,6 @@ if type(worldEnvironment.DrainLightingCleanup) == "function" then
     worldEnvironment.DrainLightingCleanup = nil
 end
 
-
 if type(getconnections) == "function" and debug and type(debug.info) == "function" then
     local legacyNames = {
         fb_ambient_cb = true,
@@ -20187,7 +20081,6 @@ local gc = {
 
     SkipTransparencyThreshold = 0.99,
 
-
     ColorLerpSpeed = 0.12,
 }
 
@@ -20408,7 +20301,6 @@ local function gcCollectRoots()
     local char = lp2.Character
     if not char then return desired, order end
 
-
     local equippedNames = {}
     for _, child in ipairs(char:GetChildren()) do
         if child:IsA("Tool") then
@@ -20416,7 +20308,6 @@ local function gcCollectRoots()
             equippedNames[child.Name] = true
         end
     end
-
 
     local di = char:FindFirstChild("DisplayItems")
     if di then
@@ -21040,9 +20931,9 @@ playerStatusColorsSection:AddLabel('Friendly name'):AddColorPicker('Settings_Fri
     end,
 })
 
-menuSection:AddLabel('Menu keybind'):AddKeyPicker('Settings_MenuKeybind', {
+menuSection:AddKeyPicker('Settings_MenuKeybind', {
     Default = 'RightControl',
-    NoUI = true,
+    Mode = 'Toggle',
     Text = 'Menu keybind',
 })
 library2.ToggleKeybind = options2.Settings_MenuKeybind
