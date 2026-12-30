@@ -1,5 +1,5 @@
 -- Rewrited with Qwen 4.0 & 3.8, A LH Team Project (Removed all Bannable functions, Added Admin check, Removed useless features, Optimzations added, Bugs Fixed, Support To Xeno and low sUNC executors to the Ragebot)
--- Build of drain.solutions 2.7.8-D
+-- Build of drain.solutions
 
 local drainBootLines = {}
 
@@ -143,7 +143,7 @@ do
         loaderSubtitle.Position = UDim2.new(0.5, -210, 0.5, -28)
         loaderSubtitle.Size = UDim2.new(0, 420, 0, 18)
         loaderSubtitle.Font = Enum.Font.Gotham
-        loaderSubtitle.Text = "custom build"
+        loaderSubtitle.Text = "A LH Team Project"
         loaderSubtitle.TextColor3 = loaderAccent
         loaderSubtitle.TextSize = 13
         loaderSubtitle.ZIndex = 2
