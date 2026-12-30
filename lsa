@@ -1,5 +1,6 @@
 -- Rewrited with Qwen 4.0 & 3.8, A LH Team Project (Removed all Bannable functions, Added Admin check, Removed useless features, Optimzations added, Bugs Fixed, Support To Xeno and low sUNC executors to the Ragebot)
 -- Build of drain.solutions
+
 local drainBootLines = {}
 
 local drainLogMask = {
@@ -142,7 +143,7 @@ do
         loaderSubtitle.Position = UDim2.new(0.5, -210, 0.5, -28)
         loaderSubtitle.Size = UDim2.new(0, 420, 0, 18)
         loaderSubtitle.Font = Enum.Font.Gotham
-        loaderSubtitle.Text = "A build of LH Team"
+        loaderSubtitle.Text = "custom build"
         loaderSubtitle.TextColor3 = loaderAccent
         loaderSubtitle.TextSize = 13
         loaderSubtitle.ZIndex = 2
@@ -5311,18 +5312,22 @@ local function updateMobileFovCircle(circle, center, radius, color, visible, bac
     if not circle or not circle.Frame then return end
 
     local frame = circle.Frame
-    frame.Visible = visible == true
-    if not frame.Visible then return end
+    local shown = visible == true
+    if frame.Visible ~= shown then frame.Visible = shown end
+    if not shown then return end
 
     local diameter = math.max(2, (tonumber(radius) or 1) * 2)
-    frame.Position = UDim2.fromOffset(math.floor(center.X + 0.5), math.floor(center.Y + 0.5))
-    frame.Size = UDim2.fromOffset(diameter, diameter)
+    local position = UDim2.fromOffset(math.floor(center.X + 0.5), math.floor(center.Y + 0.5))
+    if frame.Position ~= position then frame.Position = position end
+    local size = UDim2.fromOffset(diameter, diameter)
+    if frame.Size ~= size then frame.Size = size end
 
     if circle.Filled then
-        frame.BackgroundColor3 = color
-        frame.BackgroundTransparency = math.clamp(backgroundTransparency or 0.15, 0, 1)
+        if frame.BackgroundColor3 ~= color then frame.BackgroundColor3 = color end
+        local transparency = math.clamp(backgroundTransparency or 0.15, 0, 1)
+        if frame.BackgroundTransparency ~= transparency then frame.BackgroundTransparency = transparency end
     elseif circle.Stroke then
-        circle.Stroke.Color = color
+        if circle.Stroke.Color ~= color then circle.Stroke.Color = color end
     end
 end
 
@@ -10079,11 +10084,47 @@ local function saGetHitscanPartNames()
     return names
 end
 
+local saCharCache = setmetatable({}, { __mode = "k" })
+
+local function saCharacterPart(character, partName)
+    local cache = saCharCache[character]
+    local part = cache and cache[partName]
+    if part and part.Parent == character then
+        return part
+    end
+    part = character:FindFirstChild(partName)
+    if part then
+        if not cache then
+            cache = {}
+            saCharCache[character] = cache
+        end
+        cache[partName] = part
+    end
+    return part
+end
+
+local function saCharacterHumanoid(character)
+    local cache = saCharCache[character]
+    local hum = cache and cache.Humanoid
+    if hum and hum.Parent == character then
+        return hum
+    end
+    hum = character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if not cache then
+            cache = {}
+            saCharCache[character] = cache
+        end
+        cache.Humanoid = hum
+    end
+    return hum
+end
+
 local function saShouldIgnore(player, localRootPart, charStatsNode)
     if not player or player == lp2 then return true end
 
     local char = player.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hum = char and saCharacterHumanoid(char)
     if not char or not hum then return true end
 
     if silentAim.DeadCheck and hum.Health <= 0 then return true end
@@ -10106,7 +10147,7 @@ local function saShouldIgnore(player, localRootPart, charStatsNode)
             local localCharacter = lp2.Character
             localRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart") or false
         end
-        local targetRoot = char:FindFirstChild("HumanoidRootPart")
+        local targetRoot = saCharacterPart(char, "HumanoidRootPart")
         if localRoot and targetRoot and (localRoot.Position - targetRoot.Position).Magnitude > silentAim.MaxDistance then
             return true
         end
@@ -10195,34 +10236,38 @@ local saPointPool = {}
 local saPointCount = 0
 local saPointsBuffer = {}
 
-local function saCollectPointsForPlayer(player, cameraPosition, cameraLook, maximumAngle, partNames, out, localRootPart, charStatsNode)
+local function saCollectPointsForPlayer(player, cameraPosition, cameraLook, minDot, partNames, out, localRootPart, charStatsNode)
     if saShouldIgnore(player, localRootPart, charStatsNode) then return end
 
     local character = player.Character
 
     for _, partName in ipairs(partNames) do
-        local part = character:FindFirstChild(partName)
+        local part = saCharacterPart(character, partName)
         if not part or not part:IsA("BasePart") then continue end
 
         local offset = part.Position - cameraPosition
         local length = offset.Magnitude
         if length <= 0 then continue end
 
-        local angle = math.acos(math.clamp(cameraLook:Dot(offset) / length, -1, 1))
-        if angle > maximumAngle then continue end
-        if saPathBlocked(cameraPosition, part.Position) then continue end
+        local dot = cameraLook:Dot(offset) / length
+        if dot > 1 then
+            dot = 1
+        elseif dot < -1 then
+            dot = -1
+        end
+        if dot < minDot then continue end
 
         saPointCount = saPointCount + 1
         local point = saPointPool[saPointCount]
         if point then
             point.player = player
             point.part = part
-            point.angle = angle
+            point.dot = dot
         else
             point = {
                 player = player,
                 part = part,
-                angle = angle,
+                dot = dot,
             }
             saPointPool[saPointCount] = point
         end
@@ -10230,7 +10275,20 @@ local function saCollectPointsForPlayer(player, cameraPosition, cameraLook, maxi
     end
 end
 
-local function saChoosePoint(points, useAccuracyRoll)
+local saSortPriority = nil
+
+local function saAngleOrder(a, b)
+    return a.dot > b.dot
+end
+
+local function saPriorityOrder(a, b)
+    local pa = saSortPriority[a.part.Name] and true or false
+    local pb = saSortPriority[b.part.Name] and true or false
+    if pa ~= pb then return pa end
+    return a.dot > b.dot
+end
+
+local function saChoosePoint(points, useAccuracyRoll, cameraPosition)
     if #points == 0 then return nil end
 
     local priorityNames = saPriorityParts[silentAim.HitscanPriority]
@@ -10238,32 +10296,27 @@ local function saChoosePoint(points, useAccuracyRoll)
         and (not useAccuracyRoll or math.random(1, 100) <= silentAim.Accuracy)
 
     if usePriority then
-        local bestPriority, bestPriorityAngle = nil, math.huge
-        for _, point in ipairs(points) do
-            if priorityNames[point.part.Name] and point.angle < bestPriorityAngle then
-                bestPriority = point
-                bestPriorityAngle = point.angle
-            end
-        end
-        if bestPriority then return bestPriority end
+        saSortPriority = priorityNames
+        table.sort(points, saPriorityOrder)
+    else
+        table.sort(points, saAngleOrder)
     end
 
-    local best, bestAngle = nil, math.huge
-    for _, point in ipairs(points) do
-        if point.angle < bestAngle then
-            best = point
-            bestAngle = point.angle
+    for i = 1, #points do
+        local point = points[i]
+        if not saPathBlocked(cameraPosition, point.part.Position) then
+            return point
         end
     end
 
-    return best
+    return nil
 end
 
 local function saFindTarget(useAccuracyRoll, onlyPlayer)
     local cameraCFrame = cam2.CFrame
     local cameraPosition = cameraCFrame.Position
     local cameraLook = cameraCFrame.LookVector
-    local maximumAngle = math.rad(math.max(0, silentAim.FOVRadius)) / 2
+    local minDot = math.cos(math.rad(math.max(0, silentAim.FOVRadius)) / 2)
     local partNames = saGetHitscanPartNames()
     if #partNames == 0 then return nil end
 
@@ -10281,14 +10334,14 @@ local function saFindTarget(useAccuracyRoll, onlyPlayer)
     saPointCount = 0
 
     if onlyPlayer then
-        saCollectPointsForPlayer(onlyPlayer, cameraPosition, cameraLook, maximumAngle, partNames, saPointsBuffer, localRootPart, charStatsNode)
+        saCollectPointsForPlayer(onlyPlayer, cameraPosition, cameraLook, minDot, partNames, saPointsBuffer, localRootPart, charStatsNode)
     else
         for _, player in ipairs(plrs:GetPlayers()) do
-            saCollectPointsForPlayer(player, cameraPosition, cameraLook, maximumAngle, partNames, saPointsBuffer, localRootPart, charStatsNode)
+            saCollectPointsForPlayer(player, cameraPosition, cameraLook, minDot, partNames, saPointsBuffer, localRootPart, charStatsNode)
         end
     end
 
-    return saChoosePoint(saPointsBuffer, useAccuracyRoll)
+    return saChoosePoint(saPointsBuffer, useAccuracyRoll, cameraPosition)
 end
 
 local function saRefreshTarget(useAccuracyRoll)
@@ -10366,15 +10419,15 @@ local silentAimDrawConnection = rs2.RenderStepped:Connect(function()
         updateMobileFovCircle(saRing, center, radius, silentAim.FOVColor, ringVisible)
         updateMobileFovCircle(saFill, center, radius, silentAim.FOVFillColor, fillVisible, 0.15)
     else
-        saRing.Position = center
-        saRing.Radius = radius
-        saRing.Color = silentAim.FOVColor
-        saRing.Visible = ringVisible
+        if saRing.Position ~= center then saRing.Position = center end
+        if saRing.Radius ~= radius then saRing.Radius = radius end
+        if saRing.Color ~= silentAim.FOVColor then saRing.Color = silentAim.FOVColor end
+        if saRing.Visible ~= ringVisible then saRing.Visible = ringVisible end
 
-        saFill.Position = center
-        saFill.Radius = radius
-        saFill.Color = silentAim.FOVFillColor
-        saFill.Visible = fillVisible
+        if saFill.Position ~= center then saFill.Position = center end
+        if saFill.Radius ~= radius then saFill.Radius = radius end
+        if saFill.Color ~= silentAim.FOVFillColor then saFill.Color = silentAim.FOVFillColor end
+        if saFill.Visible ~= fillVisible then saFill.Visible = fillVisible end
     end
 end)
 library2:GiveSignal(silentAimDrawConnection)
