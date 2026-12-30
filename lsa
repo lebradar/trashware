@@ -1,5 +1,5 @@
 -- Rewrited with Qwen 4.0 & 3.8, A LH Team Project (Removed all Bannable functions, Added Admin check, Removed useless features, Optimzations added, Bugs Fixed, Support To Xeno and low sUNC executors to the Ragebot)
--- Build of drain.solutions
+-- Build of drain.solutions 2.7.8-D
 
 local drainBootLines = {}
 
@@ -3483,6 +3483,12 @@ end;
 
 library2.KeyPickers = {};
 
+local keybindMouseTypes = {
+    MB1 = Enum.UserInputType.MouseButton1;
+    MB2 = Enum.UserInputType.MouseButton2;
+    MB3 = Enum.UserInputType.MouseButton3;
+};
+
 function library2:BuildKeyPickerButton(parent, idx2, info2, layoutOrder, parentObj)
     info2 = info2 or {};
 
@@ -3557,9 +3563,9 @@ function library2:BuildKeyPickerButton(parent, idx2, info2, layoutOrder, parentO
                 return false;
             end;
             local key2 = keyPicker.Value;
-            if key2 == 'MB1' or key2 == 'MB2' then
-                return key2 == 'MB1' and inputService2:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
-                    or key2 == 'MB2' and inputService2:IsMouseButtonPressed(Enum.UserInputType.MouseButton2);
+            local mouseType = keybindMouseTypes[key2];
+            if mouseType then
+                return inputService2:IsMouseButtonPressed(mouseType);
             else
                 return inputService2:IsKeyDown(Enum.KeyCode[keyPicker.Value]);
             end;
@@ -3617,6 +3623,8 @@ function library2:BuildKeyPickerButton(parent, idx2, info2, layoutOrder, parentO
             if keyPicker.Listening then
                 keyPicker.Listening = false;
                 library2.ListeningKeyPicker = nil;
+            elseif keyPicker._capturedAt and (os.clock() - keyPicker._capturedAt) < 0.3 then
+                keyPicker._capturedAt = nil;
             else
                 for _, other in ipairs(library2.KeyPickers) do
                     if other ~= keyPicker and other.Listening then
@@ -3653,6 +3661,23 @@ end;
 library2:GiveSignal(inputService2.InputBegan:Connect(function(input2)
     local listening = library2.ListeningKeyPicker;
     if listening then
+        local mouseKey = nil;
+        if input2.UserInputType == Enum.UserInputType.MouseButton1 then
+            mouseKey = 'MB1';
+        elseif input2.UserInputType == Enum.UserInputType.MouseButton2 then
+            mouseKey = 'MB2';
+        elseif input2.UserInputType == Enum.UserInputType.MouseButton3 then
+            mouseKey = 'MB3';
+        end;
+        if mouseKey then
+            listening.Listening = false;
+            library2.ListeningKeyPicker = nil;
+            listening.Value = mouseKey;
+            listening._capturedAt = os.clock();
+            listening:Update();
+            library2:SafeCallback(listening.Changed, listening.Value);
+            return;
+        end;
         if input2.UserInputType == Enum.UserInputType.Keyboard then
             local key = input2.KeyCode.Name;
             listening.Listening = false;
@@ -3679,22 +3704,17 @@ library2:GiveSignal(inputService2.InputBegan:Connect(function(input2)
             local key2 = keyPicker.Value;
 
             if keyPicker.Mode == 'Toggle' then
-                if key2 == 'MB1' or key2 == 'MB2' then
-                    if (key2 == 'MB1' and input2.UserInputType == Enum.UserInputType.MouseButton1)
-                        or (key2 == 'MB2' and input2.UserInputType == Enum.UserInputType.MouseButton2) then
-                        keyPicker.Toggled = not keyPicker.Toggled;
-                        keyPicker:DoClick();
-                        keyPicker:Update();
-                    end;
-                elseif input2.UserInputType == Enum.UserInputType.Keyboard and input2.KeyCode.Name == key2 then
+                local mouseType = keybindMouseTypes[key2];
+                if (mouseType and input2.UserInputType == mouseType)
+                    or (not mouseType and input2.UserInputType == Enum.UserInputType.Keyboard and input2.KeyCode.Name == key2) then
                     keyPicker.Toggled = not keyPicker.Toggled;
                     keyPicker:DoClick();
                     keyPicker:Update();
                 end;
             elseif keyPicker.Mode == 'Hold' then
-                local matches = (key2 == 'MB1' and input2.UserInputType == Enum.UserInputType.MouseButton1)
-                    or (key2 == 'MB2' and input2.UserInputType == Enum.UserInputType.MouseButton2)
-                    or (input2.UserInputType == Enum.UserInputType.Keyboard and input2.KeyCode.Name == key2);
+                local mouseType = keybindMouseTypes[key2];
+                local matches = (mouseType and input2.UserInputType == mouseType)
+                    or (not mouseType and input2.UserInputType == Enum.UserInputType.Keyboard and input2.KeyCode.Name == key2);
 
                 if matches and not keyPicker.Toggled then
                     keyPicker.Toggled = true;
@@ -3705,13 +3725,18 @@ library2:GiveSignal(inputService2.InputBegan:Connect(function(input2)
         end;
     end;
 
-    if input2.UserInputType == Enum.UserInputType.Keyboard then
+    do
         local kb = library2.ToggleKeybind;
         if type(kb) == 'table' and kb.Type == 'KeyPicker' then
             local key = kb.Value;
-            if type(key) == 'string' and key ~= 'None' and key ~= '' and input2.KeyCode.Name == key then
-                if mainWindow then
-                    mainWindow:Toggle();
+            if type(key) == 'string' and key ~= 'None' and key ~= '' then
+                local mouseType = keybindMouseTypes[key];
+                local pressed = (mouseType and input2.UserInputType == mouseType)
+                    or (not mouseType and input2.UserInputType == Enum.UserInputType.Keyboard and input2.KeyCode.Name == key);
+                if pressed then
+                    if mainWindow then
+                        mainWindow:Toggle();
+                    end;
                 end;
             end;
         end;
@@ -3722,9 +3747,9 @@ library2:GiveSignal(inputService2.InputEnded:Connect(function(input2)
     for _, keyPicker in ipairs(library2.KeyPickers) do
         if keyPicker.Mode == 'Hold' and keyPicker.Toggled then
             local key2 = keyPicker.Value;
-            local matches = (key2 == 'MB1' and input2.UserInputType == Enum.UserInputType.MouseButton1)
-                or (key2 == 'MB2' and input2.UserInputType == Enum.UserInputType.MouseButton2)
-                or (input2.UserInputType == Enum.UserInputType.Keyboard and input2.KeyCode.Name == key2);
+            local mouseType = keybindMouseTypes[key2];
+            local matches = (mouseType and input2.UserInputType == mouseType)
+                or (not mouseType and input2.UserInputType == Enum.UserInputType.Keyboard and input2.KeyCode.Name == key2);
 
             if matches then
                 keyPicker.Toggled = false;
@@ -5550,7 +5575,7 @@ local function notify(title, text, time)
     library2:Notify(library2:Translate(title) .. ": " .. library2:Translate(text), time)
 end
 
-local combatPage = window:AddTab("Ragebot")
+local combatPage = window:AddTab("Rage")
 local legitPage = window:AddTab("Legit")
 local visualsPage = window:AddTab("Visuals")
 local viewPage = window:AddTab("View")
@@ -10808,6 +10833,42 @@ local legitAimFlags = {
     fov_color = Color3.fromRGB(181, 179, 253),
 }
 
+local legitCharCache = setmetatable({}, { __mode = "k" })
+
+local function legitCharacterPart(character, partName)
+    local cache = legitCharCache[character]
+    local part = cache and cache[partName]
+    if part and part.Parent == character then
+        return part
+    end
+    part = character:FindFirstChild(partName)
+    if part then
+        if not cache then
+            cache = {}
+            legitCharCache[character] = cache
+        end
+        cache[partName] = part
+    end
+    return part
+end
+
+local function legitCharacterHumanoid(character)
+    local cache = legitCharCache[character]
+    local hum = cache and cache.Humanoid
+    if hum and hum.Parent == character then
+        return hum
+    end
+    hum = character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if not cache then
+            cache = {}
+            legitCharCache[character] = cache
+        end
+        cache.Humanoid = hum
+    end
+    return hum
+end
+
 local legitAimbotController = {
     CurrentTarget = nil,
     PreviousTarget = { data = nil, tick = 0 },
@@ -10820,7 +10881,7 @@ legitAimbotController.ShouldIgnore = function(player)
     if not player or player == lp2 then return true end
 
     local character = player.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local humanoid = character and legitCharacterHumanoid(character)
     if not character or not humanoid then return true end
 
     if legitAimFlags.dead_check and humanoid.Health <= 0 then return true end
@@ -10858,6 +10919,9 @@ local legitAimRayParams = RaycastParams.new()
 legitAimRayParams.FilterType = Enum.RaycastFilterType.Include
 
 local function getLegitAimHitscanParts()
+    local cached = legitAimFlags._hitscanParts
+    if cached then return cached end
+
     local parts = {}
     for key, enabled in pairs(legitAimFlags.hitscan_points) do
         if enabled and legitAimPointMap[key] then
@@ -10866,18 +10930,23 @@ local function getLegitAimHitscanParts()
             end
         end
     end
+    legitAimFlags._hitscanParts = parts
     return parts
 end
 
+local legitAimFilterScratch = {}
+
 local function legitAimPathBlocked(origin, goal)
     local direction = goal - origin
-    if direction.Magnitude <= 0 then return false end
+    local distance = direction.Magnitude
+    if distance <= 0 then return false end
 
     local mapFolder = workspace:FindFirstChild("Map")
-    legitAimRayParams.FilterDescendantsInstances = mapFolder and { mapFolder } or {}
+    legitAimFilterScratch[1] = mapFolder
+    legitAimRayParams.FilterDescendantsInstances = legitAimFilterScratch
 
-    local unit = direction.Unit
-    local remaining = direction.Magnitude
+    local unit = direction / distance
+    local remaining = distance
     local current = origin
 
     while remaining > 0 do
@@ -10900,32 +10969,54 @@ local function getLegitAimEnemies()
     local cameraCFrame = cam2.CFrame
     local cameraPosition = cameraCFrame.Position
     local cameraLook = cameraCFrame.LookVector
-    local maxAngle = math.rad(legitAimFlags.fov) / 2
+    local minDot = math.cos(math.rad(legitAimFlags.fov) / 2)
     local enemies = {}
 
     for _, player in ipairs(plrs:GetPlayers()) do
         if legitAimbotController.ShouldIgnore(player) then continue end
 
         local character = player.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and legitCharacterPart(character, "HumanoidRootPart")
+        local humanoid = character and legitCharacterHumanoid(character)
         if not root or not humanoid then continue end
 
         local offset = root.Position - cameraPosition
-        if offset.Magnitude <= 0 then continue end
+        local length = offset.Magnitude
+        if length <= 0 then continue end
 
-        local angle = math.acos(math.clamp(cameraLook:Dot(offset.Unit), -1, 1))
-        if angle > maxAngle then continue end
+        local dot = cameraLook:Dot(offset) / length
+        if dot > 1 then
+            dot = 1
+        elseif dot < -1 then
+            dot = -1
+        end
+        if dot < minDot then continue end
 
         enemies[#enemies + 1] = {
             player = player,
             character = character,
             root = root,
-            angle = angle,
+            angle = math.acos(dot),
         }
     end
 
     return enemies
+end
+
+local legitPointPool = {}
+local legitPointCount = 0
+local legitPointsBuffer = {}
+local legitSortPriority = nil
+
+local function legitAngleOrder(a, b)
+    return a.dot > b.dot
+end
+
+local function legitPriorityOrder(a, b)
+    local pa = legitSortPriority[a.part.Name] and true or false
+    local pb = legitSortPriority[b.part.Name] and true or false
+    if pa ~= pb then return pa end
+    return a.dot > b.dot
 end
 
 local function findLegitAimTarget()
@@ -10934,46 +11025,62 @@ local function findLegitAimTarget()
     local partNames = getLegitAimHitscanParts()
     if #partNames == 0 then return nil end
 
-    local points = {}
+    table.clear(legitPointsBuffer)
+    legitPointCount = 0
+
     for _, data in ipairs(getLegitAimEnemies()) do
         for _, partName in ipairs(partNames) do
-            local part = data.character:FindFirstChild(partName)
+            local part = legitCharacterPart(data.character, partName)
             if not part then continue end
-            if legitAimFlags.wall_check and legitAimPathBlocked(cameraPosition, part.Position) then continue end
 
             local offset = part.Position - cameraPosition
-            if offset.Magnitude <= 0 then continue end
+            local length = offset.Magnitude
+            if length <= 0 then continue end
 
-            points[#points + 1] = {
-                part = part,
-                data = data,
-                angle = math.acos(math.clamp(cameraLook:Dot(offset.Unit), -1, 1)),
-            }
+            local dot = cameraLook:Dot(offset) / length
+            if dot > 1 then
+                dot = 1
+            elseif dot < -1 then
+                dot = -1
+            end
+
+            legitPointCount = legitPointCount + 1
+            local point = legitPointPool[legitPointCount]
+            if point then
+                point.part = part
+                point.data = data
+                point.dot = dot
+            else
+                point = {
+                    part = part,
+                    data = data,
+                    dot = dot,
+                }
+                legitPointPool[legitPointCount] = point
+            end
+            legitPointsBuffer[#legitPointsBuffer + 1] = point
         end
     end
 
-    if #points == 0 then return nil end
+    if #legitPointsBuffer == 0 then return nil end
 
     local priorityParts = legitAimPriorityMap[legitAimFlags.hitscan_priority]
     if priorityParts and math.random(1, 100) <= legitAimFlags.accuracy then
-        local bestPriority, bestPriorityAngle = nil, math.huge
-        for _, point in ipairs(points) do
-            if priorityParts[point.part.Name] and point.angle < bestPriorityAngle then
-                bestPriority = point
-                bestPriorityAngle = point.angle
-            end
-        end
-        if bestPriority then return bestPriority end
+        legitSortPriority = priorityParts
+        table.sort(legitPointsBuffer, legitPriorityOrder)
+    else
+        table.sort(legitPointsBuffer, legitAngleOrder)
     end
 
-    local best, bestAngle = nil, math.huge
-    for _, point in ipairs(points) do
-        if point.angle < bestAngle then
-            best = point
-            bestAngle = point.angle
+    for i = 1, #legitPointsBuffer do
+        local point = legitPointsBuffer[i]
+        if not legitAimFlags.wall_check or not legitAimPathBlocked(cameraPosition, point.part.Position) then
+            point.angle = math.acos(point.dot)
+            return point
         end
     end
-    return best
+
+    return nil
 end
 
 local function removeLegitAimFov()
@@ -11002,7 +11109,7 @@ local jumpTrack = {
 }
 
 jumpTrack.Airborne = function(character)
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local humanoid = character and legitCharacterHumanoid(character)
     if not humanoid then return false end
 
     local state = humanoid:GetState()
@@ -11094,10 +11201,10 @@ local legitAimbotConnection = rs2.RenderStepped:Connect(function(deltaTime)
         if library2.IsMobile then
             updateMobileFovCircle(circle, center, radius, legitAimFlags.fov_color, true)
         else
-            circle.Position = center
-            circle.Radius = radius
-            circle.Color = legitAimFlags.fov_color
-            circle.Visible = true
+            if circle.Position ~= center then circle.Position = center end
+            if circle.Radius ~= radius then circle.Radius = radius end
+            if circle.Color ~= legitAimFlags.fov_color then circle.Color = legitAimFlags.fov_color end
+            if circle.Visible ~= true then circle.Visible = true end
         end
     else
         removeLegitAimFov()
@@ -11335,6 +11442,7 @@ aimbotSection:AddDropdown('LegitAimHitscanPoints', {
         legitAimFlags.hitscan_points.LeftArm = values["Left Arm"] == true
         legitAimFlags.hitscan_points.RightLeg = values["Right Leg"] == true
         legitAimFlags.hitscan_points.LeftLeg = values["Left Leg"] == true
+        legitAimFlags._hitscanParts = nil
     end,
 })
 
@@ -16677,6 +16785,25 @@ local ragePathFinding = (function()
 end)()
 drainBootLog("ragebot built")
 
+local hitLogCharCache = setmetatable({}, { __mode = "k" })
+
+local function hitLogHumanoid(character)
+    local cache = hitLogCharCache[character]
+    local hum = cache and cache.Humanoid
+    if hum and hum.Parent == character then
+        return hum
+    end
+    hum = character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if not cache then
+            cache = {}
+            hitLogCharCache[character] = cache
+        end
+        cache.Humanoid = hum
+    end
+    return hum
+end
+
 local hitLog = {
     Enabled = false,
     ShowMethod = true,
@@ -16915,7 +17042,7 @@ library2:GiveSignal(rs2.Heartbeat:Connect(function()
     for _, player in ipairs(plrs:GetPlayers()) do
         if player ~= lp2 then
             local character = player.Character
-            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            local humanoid = character and hitLogHumanoid(character)
 
             if humanoid then
                 local record = hitLog.Health[player]
